@@ -12,6 +12,21 @@
 
 Local copies of everything exported live in `C:\Users\natsa\Documents\_BACKUPS\firestore-rest-2026-11-30\`.
 
+### Verification (re-import after qualified ids)
+
+Counts in Cosmos now match the source exactly: 310 documents across 22 non-empty containers.
+
+~~~text
+  1 businesses      13 chat          15 chat_threads   20 comments
+  1 communities      8 connections    5 events         15 ledger
+  3 likes            5 members       99 messages       17 notifications
+  5 publicPlans      4 reposts       16 saved_plans    14 saved_spots
+ 17 social_posts     1 social_stories 1 transactions    1 tribes
+ 37 users           12 votes
+~~~
+
+Before the fix, votes were 4/12, members 1/5 and likes 2/3 — the collisions described below.
+
 ## Cosmos document shape
 
 - One container per Firestore collection, partition key **`/id`**.
