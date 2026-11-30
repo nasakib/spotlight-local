@@ -75,15 +75,6 @@ resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
   }
 }
 
-resource acr 'Microsoft.ContainerRegistry/registries@2023-11-01-preview' = {
-  name: replace('${prefix}acr${uniqueString(resourceGroup().id)}', '-', '')
-  location: location
-  sku: { name: 'Basic' }
-  properties: {
-    adminUserEnabled: true
-  }
-}
-
 resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-05-15' = {
   name: '${prefix}-cosmos-${uniqueString(resourceGroup().id)}'
   location: location
@@ -208,9 +199,9 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
       ]
       secrets: [
         { name: 'acr-password', value: acrPassword }
-        { name: 'azure-maps-key', value: azureMapsKey }
-        { name: 'azure-openai-key', value: azureOpenAiKey }
-        { name: 'blob-sas', value: blobContainerSasUrl }
+        { name: 'azure-maps-key', value: !empty(azureMapsKey) ? azureMapsKey : 'unset' }
+        { name: 'azure-openai-key', value: !empty(azureOpenAiKey) ? azureOpenAiKey : 'unset' }
+        { name: 'blob-sas', value: !empty(blobContainerSasUrl) ? blobContainerSasUrl : 'unset' }
       ]
     }
     template: {
@@ -223,12 +214,13 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'NODE_ENV', value: 'production' }
             { name: 'PORT', value: '3000' }
             { name: 'NEXT_PUBLIC_URL', value: publicUrl }
-            { name: 'MAPS_PROVIDER', value: 'azure' }
+            { name: 'AI_PROVIDER', value: 'ollama' }
+            { name: 'MAPS_PROVIDER', value: !empty(azureMapsKey) ? 'azure' : 'osm' }
             { name: 'NEXT_PUBLIC_MAP_PROVIDER', value: 'osm' }
             { name: 'AZURE_MAPS_KEY', secretRef: 'azure-maps-key' }
             { name: 'AZURE_OPENAI_ENDPOINT', value: azureOpenAiEndpoint }
             { name: 'AZURE_OPENAI_KEY', secretRef: 'azure-openai-key' }
-            { name: 'EMBEDDINGS_PROVIDER', value: 'azure' }
+            { name: 'EMBEDDINGS_PROVIDER', value: !empty(azureOpenAiKey) ? 'azure' : 'ollama' }
             { name: 'VECTOR_BACKEND', value: 'local' }
             { name: 'LOCAL_VECTOR_PATH', value: '/app/data/vector/vectors.jsonl' }
             { name: 'AZURE_BLOB_CONTAINER_SAS_URL', secretRef: 'blob-sas' }
@@ -242,8 +234,6 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
 }
 
 output appFqdn string = app.properties.latestRevisionFqdn
-output acrName string = acr.name
-output acrLoginServer string = acr.properties.loginServer
 output cosmosEndpoint string = cosmos.properties.documentEndpoint
 output storageAccount string = storage.name
 output keyVaultName string = vault.name

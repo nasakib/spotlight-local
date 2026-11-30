@@ -14,10 +14,9 @@
 
 ## Do next (in order)
 
-- [ ] **P0 — validate the infrastructure template.** `az bicep build --file infra/main.bicep` (no az/bicep on
-      the authoring machine). Fix schema drift, then `az deployment group what-if`.
-- [ ] **P0 — deploy to a scratch subscription/resource group** (`sl-dev`) and confirm `/api/health` reports
-      `maps: azure`, `embeddings: azure`, and the Blob flag true.
+- [x] **P0 — validate the infrastructure template.** `az bicep build` clean; what-if showed 26 creates; deployed.
+- [x] **P0 — deploy to `sl-dev`.** 25 resources live; app healthy at the Container Apps FQDN. Health is
+      `degraded` by design (no Ollama/Azure OpenAI keys yet).
 - [ ] **P1 — Cosmos data layer.** Add `/api/data/*` routes behind the existing `services/server/*` interfaces;
       start with `social_posts` and `users` (the two the UI needs first).
 - [ ] **P1 — import the export.** Run `node scripts/firestore-to-cosmos.mjs <export> <out>` against

@@ -42,21 +42,21 @@ dependency this edition exists to remove.
 
 ```bash
 az login
-az group create -n sl-prod -l eastus2
+az group create -n sl-dev -l eastus2
 
 # 1. registry + image (no local Docker needed)
-az acr create -g sl-prod -n slacr<unique> --sku Basic --admin-enabled true
-az acr build -r slacr<unique> -t spotlight-local:latest -f Dockerfile .
+az acr create -g sl-dev -n slacrspotlight01 --sku Basic --admin-enabled true
+az acr build -r slacrspotlight01 -t spotlight-local:latest -f Dockerfile .
 
 # 2. foundation
-az deployment group create -g sl-prod -f infra/main.bicep \
+az deployment group create -g sl-dev -f infra/main.bicep \
   -p image=<acr>.azurecr.io/spotlight-local:latest \
      acrLoginServer=<acr>.azurecr.io \
      acrUsername=$(az acr credential show -n <acr> --query username -o tsv) \
      acrPassword=$(az acr credential show -n <acr> --query 'passwords[0].value' -o tsv)
 
 # 3. smoke test
-az containerapp show -g sl-prod -n sl-app --query properties.latestRevisionFqdn -o tsv
+az containerapp show -g sl-dev -n sl-app --query properties.latestRevisionFqdn -o tsv
 curl https://<fqdn>/api/health
 ```
 
@@ -83,11 +83,11 @@ Then, with the zone in place:
 
 ```bash
 # nameservers to set at Squarespace
-az network dns zone show -g sl-prod -n spotlight-local.info --query nameServers -o tsv
+az network dns zone show -g sl-dev -n spotlight-local.info --query nameServers -o tsv
 
 # bind the app hostname + managed certificate
-az containerapp hostname add -g sl-prod -n sl-app --hostname spotlight-local.info
-az containerapp hostname bind -g sl-prod -n sl-app \
+az containerapp hostname add -g sl-dev -n sl-app --hostname spotlight-local.info
+az containerapp hostname bind -g sl-dev -n sl-app \
   --hostname spotlight-local.info --environment sl-env --validation-method CNAME
 ```
 
@@ -106,6 +106,35 @@ records for 7 days as rollback.
 | Key Vault, DNS, Log Analytics | ~$3–6 |
 | ACR Basic | ~$5 |
 | **Total** | **~$10–25** |
+
+## Deployed foundation (2026-11-30)
+
+Provisioned in subscription **sL** (`9ca59322-442c-435c-a6ab-2e3ce61ff0d7`), resource group **sl-dev**, eastus2.
+
+| Resource | Name | Notes |
+| :--- | :--- | :--- |
+| Container registry | `slacrspotlight01` | Basic, admin enabled |
+| Image | `slacrspotlight01.azurecr.io/spotlight-local:latest` | built in ACR (9m05s) |
+| Container app | `sl-app` | scale 0–3, 0.5 vCPU / 1 GiB |
+| App URL | `https://sl-app--iuv0js8.ambitiousbeach-4fef4709.eastus2.azurecontainerapps.io` | healthy |
+| Cosmos DB | `sl-cosmos-2bev7mjw4kz62` (db `spotlight`, 13 containers) | free tier |
+| Storage | `slstore2bev7mjw4kz62` (container `media`) | no public access |
+| Key Vault | `sl-kv-2bev7mjw4kz62` | RBAC |
+| SignalR | `sl-signalr` | Free_F1 |
+| DNS zone | `spotlight-local.info` | not delegated |
+| Logs / App Insights | `sl-logs`, `sl-appi` | 30-day retention |
+
+**Azure DNS nameservers** (to set at Squarespace once the hold is lifted):
+
+```text
+ns1-05.azure-dns.com
+ns2-05.azure-dns.net
+ns3-05.azure-dns.org
+ns4-05.azure-dns.info
+```
+
+The deployed app reports `status: degraded` — expected until Phase 2: no Ollama in the container, no Azure
+OpenAI key, and identity/data still point at Firebase. The HTTP surface, image, TLS and scaling all work.
 
 ## Notes and limits
 

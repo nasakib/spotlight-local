@@ -33,7 +33,8 @@ export function resolveChatProvider(): ChatProvider {
   if (explicit === 'ollama' || explicit === 'openrouter' || explicit === 'vertex') return explicit;
   if (process.env.OLLAMA_BASE_URL || process.env.OLLAMA_MODEL) return 'ollama';
   if (process.env.OPENROUTER_API_KEY) return 'openrouter';
-  return 'vertex';
+  // Azure edition: no implicit Vertex. Local Ollama is the default until Azure OpenAI chat is wired.
+  return 'ollama';
 }
 
 export function resolveEmbeddingProvider(): EmbeddingProvider {

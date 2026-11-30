@@ -59,7 +59,7 @@ export async function GET() {
     status: warnings.length === 0 ? 'ok' : 'degraded',
     providers: { chat, embeddings, vector, maps },
     azure: {
-      mapsKey: Boolean(process.env.AZURE_MAPS_KEY),
+      mapsKey: Boolean(process.env.AZURE_MAPS_KEY && process.env.AZURE_MAPS_KEY !== 'unset'),
       blob: isBlobConfigured(),
       openai: isAzureOpenAIConfigured(),
     },

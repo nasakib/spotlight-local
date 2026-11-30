@@ -14,7 +14,7 @@ export interface BlobConfig {
 
 export function resolveBlobConfig(env: Record<string, string | undefined> = process.env): BlobConfig {
   const containerSas = env.AZURE_BLOB_CONTAINER_SAS_URL;
-  if (containerSas) {
+  if (containerSas && containerSas !== 'unset') {
     const [base, query] = containerSas.split('?');
     return { baseUrl: base.replace(/\/+$/, ''), sas: query ? '?' + query : '' };
   }
@@ -83,5 +83,5 @@ export async function deleteBlob(
 }
 
 export function isBlobConfigured(env: Record<string, string | undefined> = process.env): boolean {
-  return Boolean(env.AZURE_BLOB_CONTAINER_SAS_URL || (env.AZURE_STORAGE_ACCOUNT && env.AZURE_STORAGE_CONTAINER));
+  return Boolean((env.AZURE_BLOB_CONTAINER_SAS_URL && env.AZURE_BLOB_CONTAINER_SAS_URL !== 'unset') || (env.AZURE_STORAGE_ACCOUNT && env.AZURE_STORAGE_CONTAINER));
 }
