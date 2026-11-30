@@ -12,6 +12,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 export function unwrapValue(value) {
   if (!value || typeof value !== 'object') return null;
@@ -37,7 +38,10 @@ export function unwrapFields(fields) {
   return out;
 }
 
-export function convertDocument(doc) {
+export function convertDocument(wrapper) {
+  // Some export passes wrote the runQuery wrapper ({ document: {...} }) instead of the document.
+  const doc = wrapper && wrapper.document ? wrapper.document : wrapper;
+  if (!doc || typeof doc.name !== 'string') throw new Error('document is missing name');
   const relative = doc.name.split('/documents/')[1];
   const segments = relative.split('/');
   const id = segments[segments.length - 1];
@@ -91,4 +95,4 @@ function main() {
   console.log('converted', summary.reduce((sum, [, n]) => sum + n, 0), 'documents');
 }
 
-if (import.meta.url === 'file://' + process.argv[1].replace(/\\/g, '/')) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

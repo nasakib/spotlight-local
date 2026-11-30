@@ -76,3 +76,8 @@ public/swe-worker-*.js
 # compiled Bicep output
 infra/main.json
 *.zone
+
+cosmos-export/
+aad.log
+deploy*.log
+import*.log
