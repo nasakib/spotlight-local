@@ -114,9 +114,9 @@ Provisioned in subscription **sL** (`9ca59322-442c-435c-a6ab-2e3ce61ff0d7`), res
 | Resource | Name | Notes |
 | :--- | :--- | :--- |
 | Container registry | `slacrspotlight01` | Basic, admin enabled |
-| Image | `slacrspotlight01.azurecr.io/spotlight-local:latest` | built in ACR (9m05s) |
+| Image | `slacrspotlight01.azurecr.io/spotlight-local:v2` | built in ACR (9m15s); `latest` also present |
 | Container app | `sl-app` | scale 0–3, 0.5 vCPU / 1 GiB |
-| App URL | `https://sl-app--iuv0js8.ambitiousbeach-4fef4709.eastus2.azurecontainerapps.io` | healthy |
+| App URL | `https://sl-app--0000001.ambitiousbeach-4fef4709.eastus2.azurecontainerapps.io` | healthy, image `v2` |
 | Cosmos DB | `sl-cosmos-2bev7mjw4kz62` (db `spotlight`, 13 containers) | free tier |
 | Storage | `slstore2bev7mjw4kz62` (container `media`) | no public access |
 | Key Vault | `sl-kv-2bev7mjw4kz62` | RBAC |
