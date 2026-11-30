@@ -40,6 +40,12 @@ export async function GET() {
   if (ollama?.reachable && embeddings === 'ollama' && !hasModel(ollama.models, ollamaEmbedModel())) {
     warnings.push('Embedding model not pulled: ollama pull ' + ollamaEmbedModel());
   }
+  if (chat === 'gemini' && !process.env.GEMINI_API_KEY) {
+    warnings.push('AI_PROVIDER=gemini but GEMINI_API_KEY is missing');
+  }
+  if (embeddings === 'gemini' && !process.env.GEMINI_API_KEY) {
+    warnings.push('EMBEDDINGS_PROVIDER=gemini but GEMINI_API_KEY is missing');
+  }
   if (maps === 'google' && !process.env.GOOGLE_MAPS_API_KEY) {
     warnings.push('MAPS_PROVIDER=google but GOOGLE_MAPS_API_KEY is missing');
   }

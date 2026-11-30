@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback } from 'react';
 import { Plus, Loader2, X, Image as ImageIcon, Video } from 'lucide-react';
 import Image from 'next/image';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { uploadFile } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
@@ -57,11 +57,7 @@ export function AddStoryButton({ onCreated }: AddStoryButtonProps) {
 
     setIsUploading(true);
     try {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const path = `stories/${user.uid}/${Date.now()}_${safeName}`;
-      const storageRef = ref(storage, path);
-      await uploadBytes(storageRef, file, { contentType: file.type });
-      const url = await getDownloadURL(storageRef);
+      const url = await uploadFile(storage, file, `stories/${user.uid}`);
 
       const idToken = await user.getIdToken();
       const result = await createStoryAction({

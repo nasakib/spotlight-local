@@ -1,57 +1,43 @@
-# NEXT_STEPS — `spotlight-local-azure`
+# NEXT_STEPS - `spotlight-local-azure`
 
-> Running document. Update it when you finish something, not when you remember.
-> **Last updated:** 2026-11-30 · **Owner:** Najmos Sakib · **Plan:** [../_PORTFOLIO/AZURE_MIGRATION_PLAN.md](../_PORTFOLIO/AZURE_MIGRATION_PLAN.md)
+> Running document. **Last updated:** 2026-12-01
 
 ---
 
 ## Status
 
-- **Phase 1 (foundation) — done:** Azure Maps, Azure OpenAI embeddings, Blob adapter, Firestore→Cosmos
-  converter, Bicep foundation, GitHub Actions pipeline, health diagnostics. 17 Azure tests passing.
-- **Phase 2 (identity + data) — not started:** the app still authenticates and stores data through Firebase.
-- **Blocking:** `spotlight-local.info` is on `clientHold` at Squarespace; the app cannot be exposed on it yet.
+- **Live:** https://www.spotlight-local.xyz and https://spotlight-local.xyz (Azure Container Apps, managed TLS).
+- **Identity + data:** Firebase `your-firebase-project-id` - 270 users, 310 Firestore documents, rules and
+  indexes intact. No identity migration.
+- **Media:** uploads go to Azure Blob (`/api/media/upload`), public read, server-side SAS.
+- **AI:** Gemini 2.5 Flash + `gemini-embedding-001` (768). Ollama sidecar image exists as an alternative.
+- **Maps:** OSM embed, no keys.
+- **Health:** `/api/health` returns `ok` with `chat=gemini`, `embeddings=gemini`, `blob=true`.
 
-## Do next (in order)
+## Done
 
-- [x] **P0 — validate the infrastructure template.** `az bicep build` clean; what-if showed 26 creates; deployed.
-- [x] **P0 — deploy to `sl-dev`.** 25 resources live; app healthy at the Container Apps FQDN. Health is
-      `degraded` by design (no Ollama/Azure OpenAI keys yet).
-- [ ] **P1 — Cosmos data layer.** Add `/api/data/*` routes behind the existing `services/server/*` interfaces;
-      start with `social_posts` and `users` (the two the UI needs first).
-- [ ] **P1 — import the export.** Run `node scripts/firestore-to-cosmos.mjs <export> <out>` against
-      `_BACKUPS/firestore-rest-2026-11-30`, then bulk-import into the `spotlight` database.
-- [ ] **P1 — Entra External ID.** Tenant, app registration, MSAL on the client, token validation on the server.
-- [ ] **P1 — decide the password path:** forced reset vs lazy migration using the exported Firebase hashes.
-- [ ] **P2 — realtime.** Replace `onSnapshot` with SignalR (`sl-signalr` in Bicep) or SSE.
-- [ ] **P2 — wire Blob into the upload UI** (replace the Firebase Storage calls).
-- [ ] **P2 — persistent vector volume** (Azure Files mount) or move to Azure AI Search.
-- [ ] **P2 — wire Azure OpenAI chat** into Genkit, or keep Ollama in a container/VM.
+- [x] Rebuild image with the real Firebase web config and `.xyz` public URL (v3).
+- [x] Firebase Auth authorized domains for apex + `www`.
+- [x] Runtime service account + Admin SDK credentials in Container Apps secrets.
+- [x] Firestore streaming assertion workaround (forced long polling) + stable listener effect (v4).
+- [x] Composite index for the targeted-ads query.
+- [x] Azure Blob media pipeline + public read + SAS secret (v5).
+- [x] Gemini chat/embeddings provider in Genkit; embeddings now honour `EMBEDDINGS_PROVIDER` (v5).
+- [x] Apex hostname bound with HTTP validation and a managed certificate.
+- [x] Message-encryption key rotated; per-message debug logging and key logging removed (v6).
 
-## Decisions already made
+## Next
 
-- Container Apps (scale to zero) over App Service; ACR Basic.
-- Cosmos DB for NoSQL, free tier, `/id` partition key, one container per collection.
-- Azure Maps for places; OSM for the map tiles (no reviews either way).
-- Azure OpenAI `text-embedding-3-small` at 768 dimensions to match the existing index.
-- Keep the local-first edition untouched; this is a parallel build.
-
-## Open questions
-
-- Cosmos subcollections as `_parentPath` field (current converter) or as separate containers per parent type?
-- SignalR free tier caps at 20 concurrent connections — enough only for a demo.
-- Do we keep the JSONL vector store on Azure, or move to AI Search before the pilot?
-- Is `gpt-4o-mini` acceptable for the concierge, or does quality require a larger deployment?
+- [ ] Mount Azure Files for `/app/data/vector` (or move vectors to AI Search) before the vector index matters.
+- [ ] Recover or accept the loss of the original message-encryption key (old ciphertext shows "[Encrypted Content]").
+- [ ] Configure push (FCM VAPID) or disable the registration call that logs `PushManager` errors.
+- [ ] Decide whether apex should 301 to `www` (currently both serve the app).
+- [ ] Optional: re-enable the Ollama sidecar (`infra/patch-containerapp.mjs --ollama-image ...`) if AI must stay in-Azure.
+- [ ] Optional: Azure Maps / Stripe keys if those surfaces are needed.
 
 ## Context worth preserving
 
-- `AZURE.md` — architecture, deploy commands, domain cutover, cost.
-- `infra/main.bicep` — the whole foundation in one file; outputs give FQDN, Cosmos endpoint, NS records.
-- `scripts/firestore-to-cosmos.mjs` — tested converter; handles maps, arrays, timestamps, geopoints.
-- The local edition at `../spotlight-local` remains the working demo; do not break it.
-
-## Change log
-
-| Date | Change |
-| :--- | :--- |
-| 2026-11-30 | Azure edition created from `spotlight-local`; providers, infra, pipeline, converter, docs |
+- `AZURE.md` - live architecture, secrets, deploy commands, limits.
+- `infra/patch-containerapp.mjs` - authoritative runtime env + image patch.
+- `infra/ollama/Dockerfile` - model-baked Ollama image (kept for fallback).
+- Firebase project: `your-firebase-project-id`. Azure: `sl-dev` / `sl-app` / `sl-env`.

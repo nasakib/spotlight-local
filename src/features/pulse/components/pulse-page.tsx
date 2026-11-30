@@ -200,6 +200,8 @@ export function PulsePageContent() {
     }
   }, [fetchPulse]);
 
+  const schedulePulseRefreshRef = useRef<() => void>(() => {});
+
   const schedulePulseRefresh = useCallback(() => {
     if (pulseRefreshTimerRef.current) {
       clearTimeout(pulseRefreshTimerRef.current);
@@ -209,6 +211,10 @@ export function PulsePageContent() {
       void refreshPulseHead();
     }, 250);
   }, [refreshPulseHead]);
+
+  useEffect(() => {
+    schedulePulseRefreshRef.current = schedulePulseRefresh;
+  }, [schedulePulseRefresh]);
 
   /** Load more posts for infinite scroll */
   const loadMore = useCallback(async () => {
@@ -262,7 +268,10 @@ export function PulsePageContent() {
   }, [activeTab]);
 
   useEffect(() => {
-    if (!firestore || activeTab === 'search') {
+    // Wait for auth to settle: subscribing before the user resolves tears down and
+    // re-creates every listener a second later, which has been observed to trip a
+    // Firestore watch-stream assertion (ca9/b815).
+    if (loading || !firestore || activeTab === 'search') {
       return;
     }
 
@@ -277,7 +286,7 @@ export function PulsePageContent() {
             return;
           }
           if (snapshot.docChanges().length > 0) {
-            schedulePulseRefresh();
+            schedulePulseRefreshRef.current();
           }
         },
         (error) => {
@@ -325,7 +334,7 @@ export function PulsePageContent() {
         pulseRefreshTimerRef.current = null;
       }
     };
-  }, [activeTab, firestore, schedulePulseRefresh, user]);
+  }, [activeTab, firestore, loading, user]);
 
   // Intersection Observer for infinite scroll
   useEffect(() => {

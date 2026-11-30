@@ -76,10 +76,8 @@ export async function encryptMessageContent(plainText: string): Promise<string> 
 
 export async function decryptMessageContent(cipherText: string): Promise<string> {
   const keyMaterials = getEncryptionKeyMaterials();
-  console.log("Decrypting message. Keys available:", keyMaterials.length, "First key starts with:", keyMaterials[0]?.substring(0, 5));
-  
+
   if (keyMaterials.length === 0 || !cipherText || !cipherText.startsWith(ENCRYPTION_PREFIX)) {
-    console.log("Decryption skipped. keyMaterials.length:", keyMaterials.length, "isEncrypted:", cipherText?.startsWith(ENCRYPTION_PREFIX));
     return cipherText;
   }
 
@@ -100,9 +98,8 @@ export async function decryptMessageContent(cipherText: string): Promise<string>
         encryptedBytes as BufferSource
       );
       return new TextDecoder().decode(plain);
-    } catch (e) {
-      console.error('Decryption error for key:', keyMaterial, e);
-      // Ignore decryption error and try the next key
+    } catch {
+      // Wrong key for this payload: try the next configured key without logging key material.
     }
   }
 

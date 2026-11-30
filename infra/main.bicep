@@ -38,7 +38,7 @@ param azureOpenAiKey string = ''
 param blobContainerSasUrl string = ''
 
 @description('Public origin, used by the app')
-param publicUrl string = 'https://spotlight-local.info'
+param publicUrl string = 'https://www.spotlight-local.xyz'
 
 var cosmosContainers = [
   'users'
@@ -158,7 +158,7 @@ resource signalr 'Microsoft.SignalRService/signalR@2023-02-01' = {
 }
 
 resource dns 'Microsoft.Network/dnsZones@2023-07-01-preview' = {
-  name: 'spotlight-local.info'
+  name: 'spotlight-local.xyz'
   location: 'global'
 }
 
