@@ -23,7 +23,7 @@ const APP_DESCRIPTION =
 const appUrl =
   process.env.NODE_ENV === 'production' && process.env.NEXT_PUBLIC_URL
     ? new URL(process.env.NEXT_PUBLIC_URL)
-    : new URL('https://spotlight.info'); // Fallback to a default URL
+    : new URL('https://www.spotlight-local.xyz'); // Fallback to a default URL
 export const metadata: Metadata = {
   metadataBase: appUrl,
   applicationName: 'Spotlight Local',
@@ -119,7 +119,7 @@ export default function RootLayout({
         <meta name="theme-color" content="#000000" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <Script
           id="site-structured-data"
           type="application/ld+json"
@@ -128,19 +128,19 @@ export default function RootLayout({
               '@context': 'https://schema.org',
               '@type': 'WebSite',
               name: APP_NAME,
-              url: (appUrl?.toString() ?? 'https://spotlight.info').replace(/\/$/, ''),
+              url: (appUrl?.toString() ?? 'https://www.spotlight-local.xyz').replace(/\/$/, ''),
               description: APP_DESCRIPTION,
               publisher: {
                 '@type': 'Organization',
                 name: APP_NAME,
                 logo: {
                   '@type': 'ImageObject',
-                  url: `${(appUrl?.toString() ?? 'https://spotlight.info').replace(/\/$/, '')}/icons/icon-512x512.png`,
+                  url: `${(appUrl?.toString() ?? 'https://www.spotlight-local.xyz').replace(/\/$/, '')}/icons/icon-512x512.png`,
                 },
               },
               potentialAction: {
                 '@type': 'SearchAction',
-                target: `${(appUrl?.toString() ?? 'https://spotlight.info').replace(/\/$/, '')}/search?query={search_term_string}`,
+                target: `${(appUrl?.toString() ?? 'https://www.spotlight-local.xyz').replace(/\/$/, '')}/search?query={search_term_string}`,
                 'query-input': 'required name=search_term_string',
               },
             }),

@@ -22,6 +22,12 @@ if (!web) throw new Error('web container not found');
 const image = arg('--image');
 if (image) web.image = image;
 
+// Persist the local vector store on the Azure Files share registered on the env.
+if (process.argv.includes('--data-volume')) {
+  template.volumes = [{ name: 'appdata', storageType: 'AzureFile', storageName: 'appdata' }];
+  web.volumeMounts = [{ volumeName: 'appdata', mountPath: '/app/data' }];
+}
+
 const env = [
   ['NEXT_PUBLIC_URL', 'https://www.spotlight-local.xyz'],
   ['NEXT_PUBLIC_FIREBASE_API_KEY', '***REMOVED***'],
@@ -31,10 +37,13 @@ const env = [
   ['NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID', '373164126157'],
   ['NEXT_PUBLIC_FIREBASE_APP_ID', '1:373164126157:web:e19e17b74da1611b809e84'],
   ['NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID', 'G-M3DNGYD9S4'],
-  ['AI_PROVIDER', 'gemini'],
-  ['GEMINI_MODEL', 'gemini-2.5-flash'],
-  ['EMBEDDINGS_PROVIDER', 'gemini'],
-  ['GEMINI_EMBED_MODEL', 'gemini-embedding-001'],
+  ['AI_PROVIDER', 'azure'],
+  ['AZURE_OPENAI_ENDPOINT', 'https://sl-ai-spotlight.cognitiveservices.azure.com/'],
+  ['AZURE_OPENAI_CHAT_DEPLOYMENT', 'gpt-4.1-mini'],
+  ['AZURE_OPENAI_EMBED_DEPLOYMENT', 'text-embedding-3-small'],
+  ['AZURE_OPENAI_API_VERSION', '2024-10-21'],
+  ['EMBEDDINGS_PROVIDER', 'azure'],
+  ['MAPS_PROVIDER', 'azure'],
 ];
 
 web.env = web.env || [];
@@ -55,13 +64,8 @@ if (messageKey) {
   web.env.push({ name: 'MESSAGE_CONTENT_ENCRYPTION_KEY', secretRef: 'message-key' });
 }
 
-const gemini = web.env.find((e) => e.name === 'GEMINI_API_KEY');
-if (gemini) {
-  delete gemini.value;
-  gemini.secretRef = 'gemini-key';
-} else {
-  web.env.push({ name: 'GEMINI_API_KEY', secretRef: 'gemini-key' });
-}
+// Remove the Gemini fallback secret ref now that AI runs on Azure OpenAI.
+web.env = web.env.filter((e) => e.name !== 'GEMINI_API_KEY');
 
 const sa = web.env.find((e) => e.name === 'FIREBASE_SERVICE_ACCOUNT_BASE64');
 if (sa) {
@@ -72,7 +76,8 @@ if (sa) {
 }
 
 // KEDA-only fields in the exported YAML are rejected by the ARM PATCH schema.
-template.scale = { minReplicas: 0, maxReplicas: 3 };
+// The local vector store is a single JSONL file, so keep one writer replica.
+template.scale = { minReplicas: 0, maxReplicas: 1 };
 
 const ollamaImage = arg('--ollama-image');
 template.containers = template.containers.filter((c) => c.name !== 'ollama');
@@ -91,6 +96,14 @@ if (ollamaImage) {
 }
 
 // PATCH only the template so ingress, secrets and registries stay untouched.
-const body = { properties: { template: { containers: template.containers, scale: template.scale } } };
+const body = {
+  properties: {
+    template: {
+      containers: template.containers,
+      scale: template.scale,
+      ...(template.volumes ? { volumes: template.volumes } : {}),
+    },
+  },
+};
 fs.writeFileSync(outFile, JSON.stringify(body, null, 2), 'utf8');
 console.log('wrote ' + outFile + ' containers=' + template.containers.map((c) => c.name).join(','));

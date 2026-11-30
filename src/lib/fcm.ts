@@ -3,10 +3,13 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { initializeFirebase } from '@/shared/providers/firebase';
 import { COLLECTIONS, SUBCOLLECTIONS } from './collections';
 
-const VAPID_KEY = process.env.NEXT_PUBLIC_FCM_VAPID_KEY || 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeZ1vvi0'; // Fallback / placeholder VAPID key if not provided
+const VAPID_KEY = process.env.NEXT_PUBLIC_FCM_VAPID_KEY || ''; // Push is disabled until a real key is configured.
 
 export async function requestPushPermission(): Promise<string | null> {
   if (typeof window === 'undefined') return null;
+  // No VAPID key means push is not configured for this deployment; skip the
+  // FCM handshake instead of failing on a placeholder key.
+  if (!VAPID_KEY) return null;
 
   try {
     const supported = await isSupported();

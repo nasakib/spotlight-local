@@ -7,10 +7,15 @@ import { getVectorIndex, type VectorNamespace } from '@/lib/vector';
  * index only learns the canonical Firestore id, coarse coordinates and a
  * timestamp, so a leaked vector file reveals no user content.
  */
-export interface PostVectorMetadata extends Record<string, string | number> {
+export interface PostVectorMetadata extends Record<string, string | number | undefined> {
   firestoreId: string;
-  lat: number;
-  lon: number;
+  type: 'post';
+  content_preview: string;
+  latitude: number;
+  longitude: number;
+  geohash_prefix: string;
+  city?: string;
+  state?: string;
   createdAt: number;
 }
 

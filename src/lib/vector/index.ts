@@ -80,7 +80,11 @@ export function getVectorIndex(): VectorIndex {
   return cached.index;
 }
 
-export function getVectorStats() {
-  if (resolveVectorBackend() === 'local') return getLocalVectorStore().stats();
+export async function getVectorStats() {
+  if (resolveVectorBackend() === 'local') {
+    const store = getLocalVectorStore();
+    await store.ensureLoaded();
+    return store.stats();
+  }
   return { backend: 'pinecone' as const, namespaces: {}, totalVectors: -1, dimensions: Number(process.env.LOCAL_VECTOR_DIMENSIONS || 768) };
 }

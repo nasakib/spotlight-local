@@ -15,7 +15,12 @@ import {
   resolveChatProvider,
   resolveEmbeddingProvider,
 } from '@/lib/ai/provider';
-import { azureEmbed, isAzureOpenAIConfigured } from '@/lib/ai/azure-openai';
+import {
+  azureChat,
+  azureEmbed,
+  isAzureOpenAIConfigured,
+  resolveAzureOpenAI,
+} from '@/lib/ai/azure-openai';
 
 // Gracefully handle raw JSON in GOOGLE_APPLICATION_CREDENTIALS (Vertex only).
 const creds = process.env.GOOGLE_APPLICATION_CREDENTIALS;
@@ -39,6 +44,9 @@ if (provider === 'openrouter' && !openrouterApiKey) {
 }
 if (provider === 'gemini' && !googleApiKey) {
   throw new Error('AI_PROVIDER=gemini but GEMINI_API_KEY is not set.');
+}
+if (provider === 'azure' && !isAzureOpenAIConfigured()) {
+  throw new Error('AI_PROVIDER=azure but AZURE_OPENAI_ENDPOINT/AZURE_OPENAI_KEY are not set.');
 }
 
 export const ai = genkit({
@@ -69,12 +77,41 @@ export const ai = genkit({
                 apiKey: googleApiKey,
               }),
             ]
-          : [
-              vertexAI({
-                location: process.env.VERTEX_LOCATION || 'us-central1',
-              }),
-            ],
+          : provider === 'azure'
+            ? []
+            : [
+                vertexAI({
+                  location: process.env.VERTEX_LOCATION || 'us-central1',
+                }),
+              ],
 });
+
+// Azure OpenAI needs the api-key header, so it is registered as a native
+// Genkit model instead of going through the OpenAI-compatible plugin.
+const azureConfig = provider === 'azure' ? resolveAzureOpenAI() : null;
+if (azureConfig) {
+  ai.defineModel(
+    { name: 'azure/' + azureConfig.chatDeployment, label: 'Azure OpenAI ' + azureConfig.chatDeployment },
+    async (request) => {
+      const messages = request.messages.map((message) => ({
+        role: (message.role === 'model' ? 'assistant' : message.role === 'tool' ? 'user' : message.role) as
+          | 'system'
+          | 'user'
+          | 'assistant',
+        content: message.content.map((part) => ('text' in part && typeof part.text === 'string' ? part.text : '')).join(''),
+      }));
+      const text = await azureChat(
+        messages,
+        {
+          temperature: request.config?.temperature,
+          maxTokens: request.config?.maxOutputTokens,
+        },
+        azureConfig
+      );
+      return { message: { role: 'model' as const, content: [{ text }] } };
+    }
+  );
+}
 
 // Chat model reference for whichever provider is active.
 export const GEMINI_FLASH_MODEL =
@@ -84,7 +121,9 @@ export const GEMINI_FLASH_MODEL =
       ? 'openrouter/' + (process.env.OPENROUTER_MODEL || 'google/gemini-2.5-flash')
       : provider === 'gemini'
         ? 'gemini/' + geminiChatModel()
-        : vertexAI.model(process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash');
+        : provider === 'azure'
+          ? 'azure/' + (azureConfig?.chatDeployment || 'gpt-4.1-mini')
+          : vertexAI.model(process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash');
 
 export const GEMINI_2_FLASH_MODEL = GEMINI_FLASH_MODEL;
 
@@ -93,6 +132,7 @@ export function describeAiProvider(): string {
   if (provider === 'ollama') return 'ollama:' + ollamaChatModel();
   if (provider === 'openrouter') return 'openrouter:' + (process.env.OPENROUTER_MODEL || 'google/gemini-2.5-flash');
   if (provider === 'gemini') return 'gemini:' + geminiChatModel();
+  if (provider === 'azure') return 'azure:' + (azureConfig?.chatDeployment || 'gpt-4.1-mini');
   return 'vertex:' + (process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash');
 }
 

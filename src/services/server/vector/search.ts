@@ -30,7 +30,9 @@ export async function vectorSearch(
   const queryEmbedding = await generateEmbedding(query);
   const index = getPineconeIndex();
 
-  const namespace = filters?.type === 'post' ? 'posts' : 'default';
+  // Everything lives in one namespace; the type is a metadata filter so a
+  // single index serves posts, plans and businesses.
+  const namespace = 'default';
 
   // Build pinecone metadata filter
   const filter: Record<string, unknown> = {};

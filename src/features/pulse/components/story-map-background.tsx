@@ -5,6 +5,7 @@ import { GoogleMap, useJsApiLoader, MarkerF } from '@react-google-maps/api';
 import { useTheme } from 'next-themes';
 import { useWeather } from '@/shared/providers/weather';
 import { useLocation } from '@/shared/hooks/use-location';
+import { OsmMapEmbed, isOsmMapMode } from '@/components/map/osm-embed';
 
 const containerStyle = {
   width: '100%',
@@ -64,7 +65,33 @@ interface StoryMapBackgroundProps {
   onItemSelect?: (item: any) => void;
 }
 
-export function StoryMapBackground({
+export function StoryMapBackground(props: StoryMapBackgroundProps) {
+  // With NEXT_PUBLIC_MAP_PROVIDER=osm the decorative backdrop uses a keyless
+  // OpenStreetMap embed and never loads the Google Maps script.
+  if (isOsmMapMode()) return <StoryMapBackgroundOsm {...props} />;
+  return <StoryMapBackgroundInner {...props} />;
+}
+
+function StoryMapBackgroundOsm({ items = [] }: StoryMapBackgroundProps) {
+  const { location } = useLocation();
+  const firstPin = items.find(
+    (item) => item?.latitude != null || item?.location?.latitude != null
+  );
+  const lat = location?.latitude ?? firstPin?.latitude ?? firstPin?.location?.latitude ?? 40.7128;
+  const lng = location?.longitude ?? firstPin?.longitude ?? firstPin?.location?.longitude ?? -74.006;
+
+  return (
+    <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden opacity-40 mix-blend-luminosity dark:mix-blend-lighten">
+      <OsmMapEmbed lat={lat} lng={lng} zoom={12} className="h-full w-full" title="Nearby pulse map" />
+      <div className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-muted via-muted/60 to-transparent pointer-events-none" />
+      <div className="absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-muted/80 to-transparent pointer-events-none" />
+      <div className="absolute inset-y-0 right-0 w-1/4 bg-gradient-to-l from-muted/80 to-transparent pointer-events-none" />
+      <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-muted/60 to-transparent pointer-events-none" />
+    </div>
+  );
+}
+
+function StoryMapBackgroundInner({
   items = [],
   highlightedItemId,
   onItemSelect,

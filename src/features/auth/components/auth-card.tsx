@@ -8,14 +8,17 @@ import {
   AuthErrorCodes,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  getRedirectResult,
   linkWithPopup,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signInWithCredential,
   signOut,
   updateProfile,
+  type User,
 } from 'firebase/auth';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -92,6 +95,8 @@ function getErrorCode(error: unknown): string {
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   [AuthErrorCodes.POPUP_CLOSED_BY_USER]: 'The popup was closed before completion.',
   'auth/popup-blocked': 'Popups are blocked. Switching to full-page sign-in.',
+  'auth/unauthorized-domain': 'This domain is not authorized for sign-in. Add it in Firebase Auth to continue.',
+  'auth/operation-not-allowed': 'Google sign-in is disabled for this project.',
   'auth/internal-error': 'An internal authentication error occurred. Check your Firebase config.',
   'auth/invalid-api-key': 'The Firebase API key is invalid. Check your environment variables.',
   'auth/invalid-credential': 'Incorrect email or password.',
@@ -170,6 +175,48 @@ export function AuthCard({ mode }: AuthCardProps) {
     };
   }, [password, mode]);
 
+  const completeSignIn = useCallback(async (finalUser: User) => {
+    await handleUserCreation({
+      uid: finalUser.uid,
+      displayName: finalUser.displayName,
+      email: finalUser.email,
+      photoURL: finalUser.photoURL,
+      isAnonymous: finalUser.isAnonymous,
+      emailVerified: finalUser.emailVerified,
+    });
+    const finalUrl = getSafeRedirect(searchParams?.get('redirect'), mode === 'signup' ? '/get-started' : '/pulse');
+    window.location.href = finalUrl;
+  }, [mode, searchParams]);
+
+  // Finish a Google sign-in that came back from signInWithRedirect (popup blocked).
+  useEffect(() => {
+    if (!auth) return;
+    let cancelled = false;
+    getRedirectResult(auth)
+      .then(async (result) => {
+        if (cancelled || !result?.user) return;
+        setIsGoogleBusy(true);
+        try {
+          await completeSignIn(result.user);
+        } catch (error) {
+          const code = getErrorCode(error);
+          toast({
+            title: mode === 'signup' ? 'Sign-up Error' : 'Sign-in Error',
+            description: AUTH_ERROR_MESSAGES[code] ?? 'Could not finish signing in with Google.',
+            variant: 'destructive',
+          });
+        } finally {
+          setIsGoogleBusy(false);
+        }
+      })
+      .catch(() => {
+        // Nothing pending, or the redirect was cancelled.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [auth, completeSignIn, mode, toast]);
+
   const performGoogle = useCallback(async () => {
     if (!auth) {
       toast({ title: 'Authentication service not ready. Please try again.', variant: 'destructive' });
@@ -216,29 +263,24 @@ export function AuthCard({ mode }: AuthCardProps) {
         result = await signInWithPopup(auth, provider);
       }
       
-      const finalUser = result.user;
-      await handleUserCreation({
-        uid: finalUser.uid,
-        displayName: finalUser.displayName,
-        email: finalUser.email,
-        photoURL: finalUser.photoURL,
-        isAnonymous: finalUser.isAnonymous,
-        emailVerified: finalUser.emailVerified,
-      });
-      
       toast({ title: mode === 'signup' ? 'Account Created!' : 'Signed In Successfully!' });
-      const finalUrl = getSafeRedirect(searchParams?.get('redirect'), mode === 'signup' ? '/get-started' : '/pulse');
-      window.location.href = finalUrl;
+      await completeSignIn(result.user);
     } catch (error: unknown) {
       const code = getErrorCode(error);
       if (code === AuthErrorCodes.POPUP_CLOSED_BY_USER) {
         return; // User intentionally closed it
-      } else if (code === 'auth/popup-blocked') {
+      } else if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment' ||
+        code === 'auth/web-storage-unsupported'
+      ) {
+        // Popups are unreliable in in-app browsers and some Safari builds.
+        // Fall back to a full-page redirect and finish in the effect above.
         toast({
-          title: 'Popup Blocked',
-          description: 'Please allow popups in your browser settings to sign in.',
-          variant: 'destructive',
+          title: 'Continuing with Google',
+          description: 'Your browser blocked the popup, so we are redirecting instead.',
         });
+        await signInWithRedirect(auth, provider);
       } else {
         toast({
           title: mode === 'signup' ? 'Sign-up Error' : 'Sign-in Error',

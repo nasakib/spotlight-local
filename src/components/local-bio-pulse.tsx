@@ -13,6 +13,8 @@ import { GoogleMap, OverlayViewF, useJsApiLoader } from '@react-google-maps/api'
 import { getLiveVibeZones, type VibeZone } from '@/services/babel-forge-vibe';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { useLocation } from '@/shared/hooks/use-location';
+import { VibeMapGoogle } from '@/components/map/vibe-map-google';
+import { OsmMapEmbed, isOsmMapMode } from '@/components/map/osm-embed';
 
 export default function LocalBioPulse() {
     const { user } = useUser();
@@ -37,11 +39,6 @@ export default function LocalBioPulse() {
     
     const [isOptedIn, setIsOptedIn] = useState<boolean>(false);
     const [loadingOptIn, setLoadingOptIn] = useState<boolean>(true);
-
-    const { isLoaded } = useJsApiLoader({
-      id: 'google-map-script',
-      googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
-    });
 
     // Fetch opt-in state
     useEffect(() => {
@@ -237,7 +234,7 @@ export default function LocalBioPulse() {
             </div>
 
             {/* Vibe Map Overlay */}
-            {showMap && isLoaded && (
+            {showMap && (
                 <div className="w-full h-[400px] rounded-3xl overflow-hidden border border-border/50 shadow-xl relative animate-in fade-in slide-in-from-top-4 duration-500">
                     <div className="absolute top-4 left-4 z-10 bg-background/80 backdrop-blur-md p-3 rounded-2xl border border-border/50 shadow-lg">
                         <h3 className="font-bold text-sm flex items-center gap-2">
@@ -248,56 +245,24 @@ export default function LocalBioPulse() {
                             Real-time geospatial aggregation of physiological state data.
                         </p>
                     </div>
-                    <GoogleMap
-                        mapContainerStyle={{ width: '100%', height: '100%' }}
-                        center={centerLocation}
-                        zoom={13}
-                        options={{
-                            disableDefaultUI: true,
-                            clickableIcons: false,
-                            mapId: 'f00e9fcb9bbdf209', // Consistent styling
-                        }}
-                    >
-                        {vibeZones.map((zone) => {
-                            let gradientClass = 'from-emerald-400 via-emerald-400/50 to-transparent';
-                            let textColorClass = 'text-emerald-700 dark:text-emerald-300';
-                            let borderColorClass = 'border-emerald-500/20';
-                            let bgColorClass = 'bg-emerald-500/10';
-
-                            if (zone.energyLevel > 70) { 
-                                gradientClass = 'from-orange-400 via-orange-400/50 to-transparent'; 
-                                textColorClass = 'text-orange-700 dark:text-orange-300';
-                                borderColorClass = 'border-orange-500/20';
-                                bgColorClass = 'bg-orange-500/10';
-                            }
-                            else if (zone.energyLevel < 40) { 
-                                gradientClass = 'from-blue-400 via-blue-400/50 to-transparent'; 
-                                textColorClass = 'text-blue-700 dark:text-blue-300';
-                                borderColorClass = 'border-blue-500/20';
-                                bgColorClass = 'bg-blue-500/10';
-                            }
-
-                            // Removed expensive blur-2xl CSS filters, swapped to performant radial gradients
-                            return (
-                                <OverlayViewF key={zone.id} position={{ lat: zone.latitude, lng: zone.longitude }} mapPaneName="overlayMouseTarget">
-                                    <div 
-                                        className="relative flex flex-col items-center justify-center -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
-                                        onClick={() => {
-                                            setCommunityVibe(zone.vibe.toLowerCase());
-                                            toast({ title: 'Zone Selected', description: `Viewing deals for "${zone.vibe}"` });
-                                        }}
-                                    >
-                                        <span className={cn("absolute rounded-full opacity-30 animate-pulse pointer-events-none transition-opacity bg-[radial-gradient(circle,_var(--tw-gradient-stops))]", gradientClass)} style={{ width: '160px', height: '160px', animationDuration: '4s' }} />
-                                        <span className={cn("absolute rounded-full opacity-50 animate-pulse pointer-events-none bg-[radial-gradient(circle,_var(--tw-gradient-stops))]", gradientClass)} style={{ width: '100px', height: '100px', animationDelay: '1s', animationDuration: '3s' }} />
-                                        <div className={`relative z-10 ${bgColorClass} backdrop-blur-sm px-3 py-1.5 rounded-full border ${borderColorClass} shadow-xl flex items-center gap-1.5 group-hover:scale-110 transition-transform`}>
-                                            <Activity className={`w-3.5 h-3.5 ${textColorClass}`} />
-                                            <span className={`text-[10px] font-black uppercase tracking-widest ${textColorClass} drop-shadow-sm`}>{zone.vibe}</span>
-                                        </div>
-                                    </div>
-                                </OverlayViewF>
-                            );
-                        })}
-                    </GoogleMap>
+                    {isOsmMapMode() ? (
+                        <OsmMapEmbed
+                            lat={centerLocation.lat}
+                            lng={centerLocation.lng}
+                            zoom={13}
+                            className="h-full w-full"
+                            title="Vibe map (OpenStreetMap)"
+                        />
+                    ) : (
+                        <VibeMapGoogle
+                            center={centerLocation}
+                            zones={vibeZones}
+                            onSelect={(vibe) => {
+                                setCommunityVibe(vibe.toLowerCase());
+                                toast({ title: 'Zone Selected', description: 'Viewing deals for "' + vibe + '"' });
+                            }}
+                        />
+                    )}
                 </div>
             )}
             

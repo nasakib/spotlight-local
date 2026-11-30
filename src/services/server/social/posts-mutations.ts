@@ -176,6 +176,9 @@ export async function createPost(
     latitude: latitude ?? null,
     longitude: longitude ?? null,
     showOnMap: showOnMap || false,
+    city: city || null,
+    state: state || null,
+    geohash,
   }).catch(() => { /* already logged inside */ });
 
   // If posting to a tribe, also increment its post count

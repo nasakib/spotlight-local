@@ -2,6 +2,7 @@ import { getPostsIndex } from '@/lib/pinecone/client';
 import { getAdminFirestore } from '@/lib/firebase-server';
 import { COLLECTIONS } from '@/lib/collections';
 import { generateEmbedding } from './embeddings';
+import { calculateGeohash } from '@/services/server/geohash';
 
 /**
  * Vectorisation for social posts, moved out of the Cloud Function path.
@@ -17,6 +18,9 @@ export interface VectorisablePost {
   latitude: number | null;
   longitude: number | null;
   showOnMap: boolean;
+  city?: string | null;
+  state?: string | null;
+  geohash?: string | null;
 }
 
 /**
@@ -37,15 +41,23 @@ export async function indexSocialPostForSearch(
   if (!isEligibleForVectorization(post)) return { status: 'skipped' };
 
   try {
+    const latitude = post.latitude as number;
+    const longitude = post.longitude as number;
     const embedding = await generateEmbedding(post.content);
     await getPostsIndex().upsert([{
       id: firestoreId,
       values: embedding,
       metadata: {
-        // Content is intentionally not stored in the index.
         firestoreId,
-        lat: post.latitude as number,
-        lon: post.longitude as number,
+        type: 'post',
+        // A short preview is what vectorSearch returns to the concierge; the
+        // full post body never leaves Firestore.
+        content_preview: post.content.trim().slice(0, 240),
+        latitude,
+        longitude,
+        geohash_prefix: post.geohash?.slice(0, 4) || calculateGeohash(latitude, longitude, 4),
+        ...(post.city ? { city: post.city } : {}),
+        ...(post.state ? { state: post.state } : {}),
         createdAt: Date.now(),
       },
     }]);

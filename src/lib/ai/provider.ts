@@ -9,7 +9,7 @@
 // If unset we infer: OLLAMA_BASE_URL/OLLAMA_MODEL -> ollama, else
 // OPENROUTER_API_KEY -> openrouter, else vertex/gemini.
 
-export type ChatProvider = 'ollama' | 'openrouter' | 'vertex' | 'gemini';
+export type ChatProvider = 'ollama' | 'openrouter' | 'vertex' | 'gemini' | 'azure';
 export type EmbeddingProvider = 'ollama' | 'openrouter' | 'gemini' | 'azure';
 
 export function ollamaBaseUrl(): string {
@@ -30,11 +30,18 @@ export function expectedEmbeddingDimensions(): number {
 
 export function resolveChatProvider(): ChatProvider {
   const explicit = (process.env.AI_PROVIDER || '').toLowerCase();
-  if (explicit === 'ollama' || explicit === 'openrouter' || explicit === 'vertex' || explicit === 'gemini') {
+  if (
+    explicit === 'ollama' ||
+    explicit === 'openrouter' ||
+    explicit === 'vertex' ||
+    explicit === 'gemini' ||
+    explicit === 'azure'
+  ) {
     return explicit;
   }
   if (process.env.OLLAMA_BASE_URL || process.env.OLLAMA_MODEL) return 'ollama';
   if (process.env.OPENROUTER_API_KEY) return 'openrouter';
+  if (process.env.AZURE_OPENAI_ENDPOINT && process.env.AZURE_OPENAI_KEY) return 'azure';
   // Azure edition: no implicit Vertex. Local Ollama is the default until Azure OpenAI chat is wired.
   return 'ollama';
 }

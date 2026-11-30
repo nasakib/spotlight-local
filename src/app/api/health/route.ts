@@ -55,7 +55,7 @@ export async function GET() {
 
   let vectorStats: unknown = null;
   try {
-    vectorStats = getVectorStats();
+    vectorStats = await getVectorStats();
     getVectorIndex(); // fail fast if the backend is misconfigured
   } catch (error) {
     warnings.push('Vector backend error: ' + (error as Error).message);

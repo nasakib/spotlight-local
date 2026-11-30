@@ -147,6 +147,11 @@ export class LocalVectorStore implements VectorIndex {
     this.dimensions = options.dimensions || Number(process.env.LOCAL_VECTOR_DIMENSIONS || DEFAULT_DIMENSIONS);
   }
 
+  /** Load the persisted file so stats/queries reflect what is actually stored. */
+  async ensureLoaded(): Promise<void> {
+    await this.load();
+  }
+
   namespace(name: string): VectorNamespace {
     return new LocalNamespace(this, name || 'default');
   }
