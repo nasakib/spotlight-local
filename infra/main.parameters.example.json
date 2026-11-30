@@ -1,0 +1,16 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "prefix": { "value": "sl" },
+    "image": { "value": "<acr>.azurecr.io/spotlight-local:latest" },
+    "acrLoginServer": { "value": "<acr>.azurecr.io" },
+    "acrUsername": { "value": "<acr-admin-user>" },
+    "acrPassword": { "value": "<acr-admin-password>" },
+    "azureMapsKey": { "value": "" },
+    "azureOpenAiEndpoint": { "value": "" },
+    "azureOpenAiKey": { "value": "" },
+    "blobContainerSasUrl": { "value": "" },
+    "publicUrl": { "value": "https://spotlight-local.info" }
+  }
+}

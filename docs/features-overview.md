@@ -1,0 +1,48 @@
+# Feature Modules
+
+- **Spotlight** ([`src/features/spotlight`](../src/features/spotlight))
+  - See `src/features/spotlight/README.md`
+- **Search** (`src/features/search`)
+  - See `src/features/search/README.md`
+- **Saved Spots** (`src/features/saved-spots`)
+  - Diagram at `src/features/saved-spots/README.md`
+- **Planner** (`src/features/planner`)
+  - See `src/features/planner/README.md`
+- **Events** (`src/features/events`)
+  - See `src/features/events/README.md`
+- **Social & Local Pulse** (`src/app/pulse`)
+  - High-density social platform with Reddit-style tribe mechanics.
+  - Features real-time place tagging ("Tag Spot"), upvotes/downvotes, reposts, and algorithmic tabs (Spotlight vs. Following).
+  - Backed by **Firestore Admin SDK** via server actions (`src/services/server/social.ts`). Collections: `social_posts`, `connections`, `chat_threads`, `tribes`.
+- **Find People / User Search** (`src/app/users`)
+  - Dedicated user discovery page with search-by-name and search-by-username.
+  - Inline follow/unfollow and "start DM" actions per result.
+  - Backed by `searchUsers()` in `src/services/server/social.ts` with Firestore prefix queries and in-memory fallback.
+- **Tribes** (`src/app/tribes`)
+  - Browse, join, and create persistent local tribe groups.
+  - Subreddit-like dedicated pages (`/tribes/[id]`) with unified pulse and live chat tabs.
+  - Supports anonymous joining (encrypted pseudonyms), location radius constraints via GPS Haversine distance, and invite-only approval flows.
+  - Moderation dashboard with support for banning users and handling reported posts.
+- **Messages** (`src/app/messages`)
+  - Direct messages and group threads unified with live tribe chats.
+  - Messages feature AES-GCM content encryption at rest.
+  - Git-like threaded UI visualizers for replies and native `AudioVisualizer` components for audio files.
+- **AI Concierge** (`src/app/ai-concierge`)
+  - AI-powered personalized interest recommendations using Genkit + Gemini.
+- **Profile** (`src/app/profile`)
+  - AI-generated user profile summary based on saved spots and activity.
+- **Plan Detail** (`src/app/plan/[planId]`)
+  - Shareable public plan pages with participant join flow and in-plan chat.
+- **Conditional Planner** (`src/app/conditional-planner`)
+  - "If-this-then-that" style AI plan generator for flexible outings.
+- **Group Planner** (`src/app/group-planner`)
+  - Collaborative group plan builder with multi-user invite and ICS export.
+- **Deals** (`src/app/deals`)
+  - AI-curated local deals and promotions relevant to the user's saved spots.
+- **Business Portal** (`src/app/business`)
+  - Dashboard, analytics, and offerings management for business owners.
+  - Entry marketing page at `src/app/for-businesses`.
+- **Proximity Supply & Demand Engine** (`src/components/proximity-engine.tsx`)
+  - **Demand Generation:** Users vote on local offerings/menu items to signal high demand to businesses.
+  - **Overflow Mode:** Businesses can toggle overflow mode during peak times, redirecting traffic to local partner businesses via in-app banners.
+  - **Proximity Matching:** A real-time engine leveraging Geohashes to match users' live GPS coordinates with relevant local offerings, triggering push notifications. Built on a performance-based credit deduction system.

@@ -1,0 +1,432 @@
+/**
+ * @fileoverview Firestore Security Rules for the 'Spotlight Local' app.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user profiles and their associated location searches.
+ * Locations are publicly readable, but only authorized users can write reviews for them.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profiles.
+ * - /users/{userId}/locationSearches/{locationSearchId}: Stores location searches performed by a user.
+ * - /locations/{locationId}: Stores location data.
+ * - /locations/{locationId}/reviews/{reviewId}: Stores reviews for each location.
+ *
+ * Key Security Decisions:
+ * - Users can only access their own user profile and location searches.
+ * - Location data is publicly readable.
+ * - Reviews can only be created by authenticated users, and they can only modify/delete their own reviews.
+ * - User listing is disallowed.
+ *
+ * Denormalization for Authorization:
+ * - Reviews include a denormalized `userId` field to simplify authorization checks.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Checks if the request is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Distinguishes full member accounts from anonymous guest sessions.
+     */
+    function isMember() {
+      return isSignedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    /**
+     * @description Checks if the requested user ID matches the authenticated user's ID.
+     */
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the requested user ID matches the authenticated user's ID and resource exists.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Ensures public contributions keep a visible identity label.
+     */
+    function hasPublicIdentityName(name) {
+      return name is string && name.size() > 0 && name != 'Anonymous';
+    }
+
+    /**
+     * @description User profile rules.
+     * @path /users/{userId}
+     * @allow (create) User 'user_abc' can create their own profile.
+     * @allow (get) User 'user_abc' can read their own profile.
+     * @allow (update) User 'user_abc' can update their own profile.
+     * @allow (delete) User 'user_abc' can delete their own profile.
+     * @deny (create) User 'user_xyz' cannot create a profile for 'user_abc'.
+     * @deny (get) User 'user_xyz' cannot read 'user_abc' profile.
+     * @principle Enforces document ownership for writes and reads.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Location search rules.
+     * @path /users/{userId}/locationSearches/{locationSearchId}
+     * @allow (create) User 'user_abc' can create a location search under their profile.
+     * @allow (get) User 'user_abc' can read a location search under their profile.
+     * @allow (update) User 'user_abc' can update a location search under their profile.
+     * @allow (delete) User 'user_abc' can delete a location search under their profile.
+     * @deny (create) User 'user_xyz' cannot create a location search under 'user_abc' profile.
+     * @deny (get) User 'user_xyz' cannot read a location search under 'user_abc' profile.
+     * @principle Enforces document ownership for writes and reads.
+     */
+    match /users/{userId}/locationSearches/{locationSearchId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Saved spots rules.
+     * @path /users/{userId}/saved_spots/{spotId}
+     * @allow (get/list/create/update/delete) Only the owning user can manage their saved spots.
+     * @principle Enforces document ownership; required for the client-side saved-spots feature.
+     */
+    match /users/{userId}/saved_spots/{spotId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Location data rules.
+     * @path /locations/{locationId}
+     * @allow (get) Any user can read location data.
+     * @allow (list) Any user can list location data.
+     * @deny (create) No user can create location data.
+     * @deny (update) No user can update location data.
+     * @deny (delete) No user can delete location data.
+     * @principle Allows public read access but restricts write access.
+     */
+    match /locations/{locationId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Review rules.
+     * @path /locations/{locationId}/reviews/{reviewId}
+     * @allow (create) Any signed-in user can create a review for a location.
+     * @allow (get) Any user can read a review for a location.
+     * @allow (list) Any user can list reviews for a location.
+     * @allow (update) Only the author of the review can update it.
+     * @allow (delete) Only the author of the review can delete it.
+     * @deny (create) Anonymous user tries to create a review.
+     * @deny (update) User tries to update someone else's review.
+     * @principle Allows public read access but restricts write access to the review author.
+     */
+    match /locations/{locationId}/reviews/{reviewId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isMember() && request.resource.data.userId == request.auth.uid;
+      allow update: if isMember() && resource.data.userId == request.auth.uid && resource != null;
+      allow delete: if isMember() && resource.data.userId == request.auth.uid && resource != null;
+    }
+
+    /**
+     * @description Community recommendations for places.
+     * @path /recommendations/{recommendationId}
+     * @allow (get/list) Anyone, including guest users, can read recommendations to power the basic search experience.
+     * @allow (create) Only authenticated users can submit a recommendation and it must reference their userId.
+     * @allow (update/delete) Only the author can modify or remove their contribution.
+     */
+    match /recommendations/{recommendationId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isMember()
+                    && request.resource.data.userId == request.auth.uid
+                    && hasPublicIdentityName(request.resource.data.userName);
+      allow update: if isMember()
+                    && resource != null
+                    && resource.data.userId == request.auth.uid
+                    && hasPublicIdentityName(request.resource.data.userName);
+      allow delete: if isMember() && resource != null && resource.data.userId == request.auth.uid;
+    }
+
+    // ================================================================
+    // SOCIAL FEATURES (managed via server-side Admin SDK)
+    // Client-side reads are allowed for feed display; writes go
+    // through server actions which use the Admin SDK (bypasses rules).
+    // ================================================================
+
+    /**
+     * @description Business profile rules.
+     * @path /businesses/{userId}
+     * @allow (get) Authenticated users can view business profiles.
+     * @note Writes are handled server-side via Admin SDK.
+     *       Required for the client-side actor-context to load the active actor.
+     */
+    match /businesses/{userId} {
+      allow get: if true;
+      // Authenticated clients need to list businesses to discover the
+      // `where('ownerId', '==', uid)` set used by the dashboard switcher and
+      // the actor-context fallback. Reads are non-sensitive (every signed-in
+      // user can already `get` any business doc); writes remain server-only.
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Social posts.
+     * @path /social_posts/{postId}
+     * @allow (get/list) Any user can read posts for the public feed.
+     * @note All writes are handled server-side via Admin SDK + Server Actions.
+     *       Client-side writes are explicitly denied. Rate limiting is enforced
+     *       at the application layer via idempotency keys in Server Actions.
+     *       The Admin SDK bypasses these rules entirely, so Firestore-level
+     *       rate limiting would not apply to our write path.
+     */
+    match /social_posts/{postId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+
+      match /likes/{likeId} {
+        allow get: if true;
+        allow list: if true;
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      match /comments/{commentId} {
+        allow get: if true;
+        allow list: if true;
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      match /reposts/{repostId} {
+        allow get: if true;
+        allow list: if true;
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    /**
+     * @description Connections (follow relationships).
+     * @path /connections/{connectionId}
+     * @note All operations are handled server-side via Admin SDK.
+     */
+    match /connections/{connectionId} {
+      allow get: if isMember();
+      allow list: if isMember();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Chat threads and messages.
+     * @path /chat_threads/{threadId}
+     * @allow (get) Authenticated users can read threads they participate in or community threads they have access to.
+     * @note Writes are handled server-side via Admin SDK.
+     */
+    match /chat_threads/{threadId} {
+      function canReadThread() {
+        let thread = resource.data;
+        return thread.participantIds.hasAny([request.auth.uid]) ||
+               (thread.type == 'TRIBE' && (
+                 !get(/databases/$(database)/documents/tribes/$(thread.tribeId)).data.get('isHidden', false) ||
+                 exists(/databases/$(database)/documents/tribes/$(thread.tribeId)/members/$(request.auth.uid))
+               ));
+      }
+
+      allow get: if isMember() && canReadThread();
+      allow list: if isMember() && resource.data.participantIds.hasAny([request.auth.uid]);
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        function canReadThreadForMessage() {
+          let thread = get(/databases/$(database)/documents/chat_threads/$(threadId)).data;
+          return thread.participantIds.hasAny([request.auth.uid]) ||
+                 (thread.type == 'TRIBE' && (
+                   !get(/databases/$(database)/documents/tribes/$(thread.tribeId)).data.get('isHidden', false) ||
+                   exists(/databases/$(database)/documents/tribes/$(thread.tribeId)/members/$(request.auth.uid))
+                 ));
+        }
+
+        allow get: if isMember() && canReadThreadForMessage();
+        allow list: if isMember() && canReadThreadForMessage();
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    /**
+     * @description Tribes.
+     * @path /tribes/{tribeId}
+     * @allow (get) Any user can view non-hidden tribes; hidden tribes require membership.
+     * @note Writes are handled server-side via Admin SDK.
+     */
+    match /tribes/{tribeId} {
+      function canReadTribe() {
+        return !resource.data.get('isHidden', false) || 
+               (isMember() && exists(/databases/$(database)/documents/tribes/$(tribeId)/members/$(request.auth.uid)));
+      }
+
+      allow get: if canReadTribe();
+      allow list: if false; // Listed via server-side Admin SDK only
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+
+      match /members/{memberId} {
+        allow get: if isMember();
+        allow list: if isMember();
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // =================================================================
+    // NOTIFICATIONS (subcollection under users)
+    // Users can read their own notifications. All writes via Admin SDK.
+    // =================================================================
+    match /users/{userId}/notifications/{notificationId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // =================================================================
+    // REGULARS (subcollection under businesses)
+    // Users can read their own regular status. Business owners can list.
+    // All writes via Admin SDK.
+    // =================================================================
+    match /businesses/{businessId}/regulars/{userId} {
+      allow get: if isMember() && (isOwner(userId) || isOwner(resource.data.businessId));
+      allow list: if isMember();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // =================================================================
+    // RESERVATIONS
+    // Users can read their own. Business owners can read theirs.
+    // All writes via Admin SDK.
+    // =================================================================
+    match /reservations/{reservationId} {
+      allow get: if isMember() && (
+        request.auth.uid == resource.data.userId ||
+        request.auth.uid == resource.data.businessId
+      );
+      allow list: if isMember();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // =================================================================
+    // USER RELIABILITY
+    // Users can read their own reliability score.
+    // All writes via Admin SDK.
+    // =================================================================
+    match /user_reliability/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // =================================================================
+    // DEMAND SIGNALS
+    // Authenticated users can read (for public demand display).
+    // All writes via Admin SDK.
+    // =================================================================
+    match /demand_signals/{businessId} {
+      allow get: if isMember();
+      allow list: if isMember();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // =================================================================
+    // EPHEMERAL MESSAGES
+    // =================================================================
+    match /ephemeral_messages/{messageId} {
+      // Helper: Get user's current geohash from their profile
+      function getUserGeohash() {
+        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.currentGeohash;
+      }
+
+      // Helper: Check if two geohashes share the first 4 characters (approx. 20km radius)
+      function isWithinLocalRadius(targetGeohash) {
+        let userGeo = getUserGeohash();
+        return userGeo != null && userGeo[0:4] == targetGeohash[0:4];
+      }
+
+      allow read: if isMember() && isWithinLocalRadius(resource.data.geohash);
+      allow create: if isMember() 
+                    && request.resource.data.userId == request.auth.uid
+                    && isWithinLocalRadius(request.resource.data.geohash);
+      allow update: if false;
+      allow delete: if isMember() && resource.data.userId == request.auth.uid;
+    }
+
+    // =================================================================
+    // SHOUTOUTS (EPHEMERAL MESSAGING)
+    // =================================================================
+    match /shoutouts/{messageId} {
+      // Users can only read messages in their current claimed geohash
+      allow read: if isMember() && resource.data.geohash == request.auth.token.currentGeohash;
+      
+      // Users can only create messages if they set the expiry to max 2 hours in the future
+      allow create: if isMember() 
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.expiresAt <= request.time + duration.value(2, 'h');
+    }
+
+    // =================================================================
+    // MICROTRANSACTIONS
+    // =================================================================
+    match /transactions/{txId} {
+      allow read: if isMember() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+      allow create: if isMember() && request.resource.data.senderId == request.auth.uid;
+      allow update: if false; // Status updates handled by secure backend
+      allow delete: if false;
+    }
+  }
+}

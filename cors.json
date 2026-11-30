@@ -1,0 +1,34 @@
+[
+  {
+    "origin": ["*"],
+    "method": ["GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS", "PATCH"],
+    "maxAgeSeconds": 3600,
+    "responseHeader": [
+      "Content-Type",
+      "Content-Length",
+      "Content-Encoding",
+      "Content-Disposition",
+      "Authorization",
+      "Range",
+      "Accept",
+      "Accept-Encoding",
+      "Cache-Control",
+      "ETag",
+      "If-Match",
+      "If-None-Match",
+      "X-Requested-With",
+      "X-Firebase-AppCheck",
+      "X-Firebase-GMPID",
+      "X-Firebase-Client",
+      "x-goog-resumable",
+      "x-goog-upload-protocol",
+      "x-goog-upload-command",
+      "x-goog-upload-header-content-length",
+      "x-goog-upload-header-content-type",
+      "x-goog-upload-offset",
+      "x-goog-upload-status",
+      "x-goog-upload-url",
+      "x-goog-meta-*"
+    ]
+  }
+]

@@ -1,0 +1,155 @@
+name: Business Database Maintenance
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Run the purge in dry-run mode only.
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  purge-business-data:
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_PROJECT_ID: your-firebase-project-id
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Configure service account
+        env:
+          SERVICE_ACCOUNT_B64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_B64 }}
+          SERVICE_ACCOUNT_BASE64: ${{ fromJSON(toJSON(secrets)).FIREBASE_SERVICE_ACCOUNT_BASE64 }}
+          SERVICE_ACCOUNT_RAW: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          SA_FILE="$HOME/firebase-service-account.json"
+          umask 077
+
+          normalize_to_service_account_json() {
+            local input="$1"
+            python3 - "$SA_FILE" "$input" <<'PY'
+          import base64
+          import binascii
+          import json
+          import sys
+
+          out_file = sys.argv[1]
+          raw_input = sys.argv[2] if len(sys.argv) > 2 else ""
+
+          if not raw_input or not raw_input.strip():
+              raise SystemExit(1)
+
+          def parse_json_candidate(text, depth=0):
+              if depth > 3:
+                  return None
+              try:
+                  parsed = json.loads(text)
+              except (json.JSONDecodeError, TypeError):
+                  return None
+              if isinstance(parsed, dict):
+                  return parsed
+              if isinstance(parsed, str):
+                  return parse_json_candidate(parsed, depth + 1)
+              return None
+
+          def parse_base64_candidate(text):
+              compact = "".join(text.split())
+              if not compact:
+                  return None
+              variants = [compact, compact.replace("-", "+").replace("_", "/")]
+              for value in variants:
+                  padded = value + "=" * ((4 - len(value) % 4) % 4)
+                  try:
+                      decoded = base64.b64decode(padded, validate=True)
+                  except (binascii.Error, ValueError):
+                      continue
+                  try:
+                      decoded_text = decoded.decode("utf-8")
+                  except UnicodeDecodeError:
+                      continue
+                  parsed = parse_json_candidate(decoded_text)
+                  if parsed is not None:
+                      return parsed
+              return None
+
+          candidates = [raw_input.strip()]
+          stripped = raw_input.strip()
+          if (stripped.startswith('"') and stripped.endswith('"')) or (stripped.startswith("'") and stripped.endswith("'")):
+              candidates.append(stripped[1:-1])
+
+          parsed_obj = None
+          for candidate in candidates:
+              parsed_obj = parse_json_candidate(candidate)
+              if parsed_obj is not None:
+                  break
+              parsed_obj = parse_base64_candidate(candidate)
+              if parsed_obj is not None:
+                  break
+
+          if not parsed_obj or "project_id" not in parsed_obj:
+              raise SystemExit(1)
+
+          with open(out_file, "w", encoding="utf-8") as handle:
+              json.dump(parsed_obj, handle, separators=(",", ":"))
+          PY
+          }
+
+          if normalize_to_service_account_json "$SERVICE_ACCOUNT_B64"; then
+            echo "Service account configured from FIREBASE_SERVICE_ACCOUNT_B64"
+          fi
+
+          if [ ! -s "$SA_FILE" ] && normalize_to_service_account_json "$SERVICE_ACCOUNT_BASE64"; then
+            echo "Service account configured from FIREBASE_SERVICE_ACCOUNT_BASE64"
+          fi
+
+          if [ ! -s "$SA_FILE" ] && normalize_to_service_account_json "$SERVICE_ACCOUNT_RAW"; then
+            echo "Service account configured from FIREBASE_SERVICE_ACCOUNT"
+          fi
+
+          if [ ! -s "$SA_FILE" ]; then
+            echo "::error::No valid service account secret found."
+            exit 1
+          fi
+
+          chmod 600 "$SA_FILE"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$SA_FILE" >> "$GITHUB_ENV"
+          echo "GOOGLE_CLOUD_PROJECT=$FIREBASE_PROJECT_ID" >> "$GITHUB_ENV"
+          echo "GCLOUD_PROJECT=$FIREBASE_PROJECT_ID" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID" >> "$GITHUB_ENV"
+        shell: bash
+
+      - name: Validate service account file
+        run: |
+          python3 - "$GOOGLE_APPLICATION_CREDENTIALS" <<'PY'
+          import json
+          import sys
+
+          data = json.load(open(sys.argv[1]))
+          if data.get('type') != 'service_account':
+            raise SystemExit('Expected service_account credentials')
+          if not data.get('project_id'):
+            raise SystemExit('Missing project_id in credentials')
+          print(f"Service account JSON is valid for project {data['project_id']}")
+          PY
+
+      - name: Purge business data
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            node ./scripts/purge-business-data.mjs --confirm --dry-run
+          else
+            node ./scripts/purge-business-data.mjs --confirm
+          fi

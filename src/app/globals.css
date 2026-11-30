@@ -1,0 +1,899 @@
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Root scale: a touch above 1 lifts every component proportionally so the
+ * UI feels generous and tactile instead of synthetic without breaking
+ * existing rem-based spacing. 17px on small screens, 18px from md up.
+ */
+html {
+  font-size: 17px;
+  overscroll-behavior-x: none;
+  -webkit-overscroll-behavior-x: none;
+}
+@media (min-width: 768px) {
+  html {
+    font-size: 18px;
+  }
+}
+@media (min-width: 1280px) {
+  html {
+    font-size: 18.5px;
+  }
+}
+
+/*
+ * Theme tokens follow Material Design 3 surface roles where possible:
+ *   --background / --foreground         => Surface / On-Surface
+ *   --card / --card-foreground          => Surface Container / On-Surface
+ *   --muted / --muted-foreground        => Surface Variant / On-Surface Variant
+ *   --primary / --primary-foreground    => Primary / On-Primary
+ *   --border                            => Outline (subtle)
+ * Color choices target WCAG AA contrast (>=4.5:1) for body text and headings.
+ */
+@layer base {
+
+  
+  :root, .theme-day {
+    --background: 40 33% 98%; /* #fcfbf9 ivory paper */
+    --foreground: 240 10% 15%; /* soft black/charcoal */
+    --card: 0 0% 100%; /* pure white for cards to lift off paper */
+    --card-foreground: 240 10% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 15%;
+    --primary: 265 65% 65%; /* Soft pastel violet */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 150 20% 92%; /* Soft pastel sage green */
+    --secondary-foreground: 240 10% 15%;
+    --muted: 40 20% 92%; /* light warm gray/beige */
+    --muted-foreground: 240 5% 45%;
+    --accent: 265 30% 92%; /* light pastel violet background */
+    --accent-foreground: 265 65% 40%;
+    --destructive: 350 70% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 40 15% 88%;
+    --input: 40 15% 88%;
+    --ring: 265 65% 65%;
+    --radius: 2rem; /* highly rounded */
+    --chart-1: 265 65% 65%;
+    --chart-2: 150 40% 55%;
+    --chart-3: 190 60% 55%;
+    --chart-4: 45 70% 55%;
+    --chart-5: 350 70% 55%;
+    --sidebar-background: 40 33% 98%;
+    --sidebar-foreground: 240 10% 15%;
+    --sidebar-accent: 40 20% 92%;
+    --sidebar-accent-foreground: 240 10% 15%;
+    --sidebar-border: 40 15% 88%;
+    --sidebar-offset: 0px;
+    --surface-overlay: rgba(252, 251, 249, 0.75);
+    --content-surface: rgba(255, 255, 255, 0.85);
+
+    --elevation-1: 0 4px 14px 0 rgba(0, 0, 0, 0.03), 0 1px 3px 0 rgba(0, 0, 0, 0.02);
+    --elevation-2: 0 10px 24px -4px rgba(0, 0, 0, 0.04), 0 4px 8px -4px rgba(0, 0, 0, 0.03);
+    --elevation-3: 0 20px 40px -8px rgba(0, 0, 0, 0.05), 0 8px 16px -8px rgba(0, 0, 0, 0.03);
+    --elevation-4: 0 25px 50px -12px rgba(0, 0, 0, 0.06);
+    --elevation-5: 0 35px 60px -15px rgba(0, 0, 0, 0.07);
+
+    --font-nunito: 'Nunito', 'Nunito var', 'system-ui', sans-serif;
+    --font-serif: 'Playfair Display', serif;
+  }
+
+  .dark {
+    --background: 240 10% 10%; /* dark-gray */
+    --foreground: 0 0% 98%;
+    --card: 240 10% 12%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 10% 12%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 265 65% 65%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 10% 16%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 10% 16%;
+    --muted-foreground: 240 5% 65%;
+    --accent: 265 40% 20%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 10% 20%;
+    --input: 240 10% 20%;
+    --ring: 265 65% 65%;
+    --sidebar-background: 240 10% 12%;
+    --sidebar-foreground: 0 0% 98%;
+    --sidebar-accent: 240 10% 16%;
+    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-border: 240 10% 20%;
+    --surface-overlay: rgba(20, 20, 22, 0.75);
+    --content-surface: rgba(24, 24, 26, 0.85);
+  }
+
+  .theme-sunset {
+    --background: 280 40% 6%;
+    --foreground: 30 20% 98%;
+    --card: 280 30% 9%;
+    --card-foreground: 30 20% 98%;
+    --popover: 280 30% 9%;
+    --popover-foreground: 30 20% 98%;
+    --primary: 340 85% 65%;
+    --primary-foreground: 30 20% 98%;
+    --secondary: 280 30% 14%;
+    --secondary-foreground: 30 20% 98%;
+    --muted: 280 30% 14%;
+    --muted-foreground: 30 15% 70%;
+    --accent: 340 40% 25%;
+    --accent-foreground: 30 20% 98%;
+    --destructive: 0 80% 60%;
+    --destructive-foreground: 30 20% 98%;
+    --border: 280 30% 18%;
+    --input: 280 30% 18%;
+    --ring: 340 85% 65%;
+    --sidebar-background: 280 40% 7%;
+    --sidebar-foreground: 30 20% 98%;
+    --sidebar-accent: 280 30% 15%;
+    --sidebar-accent-foreground: 30 20% 98%;
+    --sidebar-border: 280 30% 18%;
+    --surface-overlay: rgba(18, 5, 25, 0.75);
+    --content-surface: rgba(25, 10, 35, 0.75);
+
+    --elevation-1: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.24);
+    --elevation-2: 0 10px 15px -3px rgba(0, 0, 0, 0.45), 0 4px 6px -2px rgba(0, 0, 0, 0.25);
+    --elevation-3: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+    --elevation-4: 0 25px 30px -5px rgba(0, 0, 0, 0.6), 0 15px 15px -5px rgba(0, 0, 0, 0.3);
+    --elevation-5: 0 35px 40px -10px rgba(0, 0, 0, 0.7), 0 20px 20px -10px rgba(0, 0, 0, 0.4);
+  }
+
+  .theme-sunrise {
+    --background: 340 20% 97%;
+    --foreground: 340 40% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 340 40% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 340 40% 12%;
+    --primary: 330 85% 55%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 340 20% 92%;
+    --secondary-foreground: 340 40% 12%;
+    --muted: 340 20% 92%;
+    --muted-foreground: 340 15% 45%;
+    --accent: 330 30% 90%;
+    --accent-foreground: 340 40% 12%;
+    --destructive: 0 80% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 340 20% 88%;
+    --input: 340 20% 88%;
+    --ring: 330 85% 55%;
+    --sidebar-background: 340 20% 98%;
+    --sidebar-foreground: 340 40% 12%;
+    --sidebar-accent: 340 20% 94%;
+    --sidebar-accent-foreground: 340 40% 12%;
+    --sidebar-border: 340 20% 90%;
+    --surface-overlay: rgba(255, 245, 250, 0.55);
+    --content-surface: rgba(255, 255, 255, 0.85);
+
+    --elevation-1: 0 4px 6px -1px rgba(130, 20, 80, 0.05), 0 2px 4px -1px rgba(130, 20, 80, 0.03);
+    --elevation-2: 0 10px 15px -3px rgba(130, 20, 80, 0.08), 0 4px 6px -2px rgba(130, 20, 80, 0.04);
+    --elevation-3: 0 20px 25px -5px rgba(130, 20, 80, 0.1), 0 10px 10px -5px rgba(130, 20, 80, 0.04);
+    --elevation-4: 0 25px 30px -5px rgba(130, 20, 80, 0.12), 0 15px 15px -5px rgba(130, 20, 80, 0.05);
+    --elevation-5: 0 35px 40px -10px rgba(130, 20, 80, 0.15), 0 20px 20px -10px rgba(130, 20, 80, 0.08);
+  }
+
+  .theme-afternoon {
+    --background: 200 40% 97%;
+    --foreground: 200 60% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 200 60% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 200 60% 12%;
+    --primary: 190 90% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 200 30% 92%;
+    --secondary-foreground: 200 60% 12%;
+    --muted: 200 30% 92%;
+    --muted-foreground: 200 20% 45%;
+    --accent: 190 40% 90%;
+    --accent-foreground: 200 60% 12%;
+    --destructive: 0 80% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 200 30% 88%;
+    --input: 200 30% 88%;
+    --ring: 190 90% 45%;
+    --sidebar-background: 200 40% 98%;
+    --sidebar-foreground: 200 60% 12%;
+    --sidebar-accent: 200 30% 94%;
+    --sidebar-accent-foreground: 200 60% 12%;
+    --sidebar-border: 200 30% 90%;
+    --surface-overlay: rgba(240, 250, 255, 0.55);
+    --content-surface: rgba(255, 255, 255, 0.85);
+
+    --elevation-1: 0 4px 6px -1px rgba(20, 80, 120, 0.05), 0 2px 4px -1px rgba(20, 80, 120, 0.03);
+    --elevation-2: 0 10px 15px -3px rgba(20, 80, 120, 0.08), 0 4px 6px -2px rgba(20, 80, 120, 0.04);
+    --elevation-3: 0 20px 25px -5px rgba(20, 80, 120, 0.1), 0 10px 10px -5px rgba(20, 80, 120, 0.04);
+    --elevation-4: 0 25px 30px -5px rgba(20, 80, 120, 0.12), 0 15px 15px -5px rgba(20, 80, 120, 0.05);
+    --elevation-5: 0 35px 40px -10px rgba(20, 80, 120, 0.15), 0 20px 20px -10px rgba(20, 80, 120, 0.08);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    /* Prevent iOS Safari from auto-resizing text on orientation change. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--primary) / 0.46) hsl(var(--muted) / 0.32);
+  }
+  html::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  html::-webkit-scrollbar-track {
+    background: hsl(var(--muted) / 0.22);
+  }
+  html::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, hsl(var(--primary) / 0.65), hsl(var(--primary) / 0.38));
+    border-radius: 999px;
+    border: 2px solid hsl(var(--background));
+  }
+  html::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, hsl(var(--primary) / 0.82), hsl(var(--primary) / 0.52));
+  }
+  body {
+    @apply bg-background text-foreground antialiased selection:bg-primary/25 selection:text-foreground;
+    overscroll-behavior-x: none;
+    -webkit-overscroll-behavior-x: none;
+    touch-action: pan-y;
+    font-feature-settings: "ss01", "cv11", "kern";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.6;
+    letter-spacing: -0.005em;
+  }
+  p {
+    line-height: 1.65;
+  }
+  /*
+   * iOS Safari auto-zooms whenever a focused form control reports a
+   * font-size below 16px. Forcing 16px on small screens keeps the
+   * keyboard-open behaviour without any layout zoom.
+   */
+  @media (max-width: 768px) {
+    input,
+    textarea,
+    select,
+    [contenteditable="true"] {
+      font-size: 16px !important;
+    }
+  }
+  /*
+   * Display headings (h1) are tinted with the primary colour for brand emphasis.
+   * Smaller headings use the on-surface foreground for stronger contrast against
+   * any of the day/night/sunrise/sunset/afternoon themed surfaces.
+   */
+  h1 {
+    @apply text-primary font-bold;
+    font-family: var(--font-serif);
+    font-size: clamp(1.875rem, 1.4rem + 2.4vw, 3rem);
+    line-height: 1.08;
+    letter-spacing: -0.024em;
+  }
+  h2 {
+    @apply text-foreground font-bold;
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2.25rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  h3 {
+    @apply text-foreground font-semibold;
+    font-family: var(--font-serif);
+    font-size: clamp(1.25rem, 1.05rem + 1.0vw, 1.75rem);
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+  h4, h5, h6,
+  .card-title,
+  [class*="CardTitle"] {
+    @apply text-foreground font-semibold tracking-tight;
+    line-height: 1.3;
+  }
+  /* Opt-in: brand-tinted heading for hero copy where contrast has been verified. */
+  .text-display {
+    @apply text-primary;
+    font-family: var(--font-serif);
+    font-size: clamp(2.25rem, 1.6rem + 3.2vw, 4rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+  }
+}
+
+@layer components {
+  /* Bubbly UI Micro-Animations */
+  .bubbly-interaction {
+    @apply transition-transform duration-300;
+    transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    will-change: transform;
+  }
+  .bubbly-interaction:hover {
+    @apply -translate-y-0.5 scale-[1.02];
+  }
+  .bubbly-interaction:active {
+    @apply scale-[0.98];
+  }
+
+  button,
+  [role="button"],
+  .card,
+  [class*="Card"] {
+    @apply bubbly-interaction;
+  }
+
+  .input, input, textarea {
+    @apply bg-primary/5 border-primary/20 text-foreground transition-all duration-200 focus:ring-2 focus:ring-primary/30 focus:border-primary/40 rounded-2xl px-5 py-3 outline-none;
+  }
+  .placeholder, ::placeholder, .placeholder-muted {
+    @apply text-muted-foreground/90 font-medium;
+  }
+
+  /*
+   * Material Design 3 elevation utilities. Apply on cards / dialogs / surfaces
+   * to give a consistent, themeable shadow without one-off arbitrary values.
+   */
+  .md-elevation-1 { box-shadow: var(--elevation-1); }
+  .md-elevation-2 { box-shadow: var(--elevation-2); }
+  .md-elevation-3 { box-shadow: var(--elevation-3); }
+  .md-elevation-4 { box-shadow: var(--elevation-4); }
+  .md-elevation-5 { box-shadow: var(--elevation-5); }
+
+  /*
+   * Accessibility: "Borderless" mode — strips all visible borders and replaces
+   * their separating role with soft elevation shadows and pastel gradient
+   * surfaces so each container reads like a 3D paper cutout. Triggered by the
+   * Accessibility Settings toggle which adds `.borderless` to <html>.
+   */
+  .borderless *,
+  .borderless *::before,
+  .borderless *::after {
+    border-color: transparent !important;
+  }
+  /* Restore ring/focus indicators so keyboard navigation remains visible. */
+  .borderless *:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  /* Replace flat surfaces with pastel gradients + soft elevation so the
+     containers still feel distinct without an outline. */
+  .borderless [class*="bg-card"],
+  .borderless [class*="bg-popover"],
+  .borderless .md-surface,
+  .borderless .md-surface-strong {
+    box-shadow: var(--elevation-2);
+    background-image: linear-gradient(
+      135deg,
+      hsl(var(--primary) / 0.06) 0%,
+      hsl(var(--secondary) / 0.08) 55%,
+      hsl(var(--accent) / 0.06) 100%
+    );
+  }
+  /* Inputs lose their box outline in this mode, so give them a soft inset
+     shadow + tinted fill to keep them visually identifiable. */
+  .borderless input,
+  .borderless textarea,
+  .borderless select,
+  .borderless .input {
+    box-shadow: inset 0 1px 2px hsl(var(--foreground) / 0.06), 0 1px 2px hsl(var(--foreground) / 0.04);
+    background-color: hsl(var(--primary) / 0.06);
+  }
+
+  .md-surface {
+    @apply bg-card border border-white/10 shadow-2xl rounded-3xl transition-all duration-300;
+  }
+  .md-surface-strong {
+    @apply bg-card border border-white/20 shadow-2xl rounded-3xl transition-all duration-300;
+  }
+
+  /*
+   * Material state-layer: a thin, themeable hover/focus overlay used to give
+   * interactive surfaces (cards, list items, buttons) the MD3 feedback feel.
+   */
+  .md-state-layer {
+    @apply relative isolate transition-colors duration-200;
+  }
+  .md-state-layer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: hsl(var(--foreground));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+    z-index: 0;
+  }
+  .md-state-layer:hover::after { opacity: 0.06; }
+  .md-state-layer:focus-visible::after { opacity: 0.10; }
+  .md-state-layer:active::after { opacity: 0.12; }
+  .md-state-layer > * { position: relative; z-index: 1; }
+
+  /* sL scrollbar conventions */
+  .sl-scrollbar,
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--primary) / 0.46) hsl(var(--muted) / 0.32);
+  }
+  .sl-scrollbar::-webkit-scrollbar,
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  .sl-scrollbar::-webkit-scrollbar-track,
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: hsl(var(--muted) / 0.22);
+    border-radius: 999px;
+  }
+  .sl-scrollbar::-webkit-scrollbar-thumb,
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, hsl(var(--primary) / 0.65), hsl(var(--primary) / 0.38));
+    border-radius: 999px;
+    border: 2px solid hsl(var(--background));
+  }
+  .sl-scrollbar::-webkit-scrollbar-thumb:hover,
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, hsl(var(--primary) / 0.82), hsl(var(--primary) / 0.52));
+  }
+  .sl-scrollbar-menu::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, hsl(var(--primary) / 0.54), hsl(var(--primary) / 0.28));
+  }
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  @media (min-width: 1024px) {
+    .sl-scrollbar-desktop-hidden {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .sl-scrollbar-desktop-hidden::-webkit-scrollbar {
+      width: 0;
+      height: 0;
+    }
+  }
+}
+
+
+/* Weather Background Styles */
+.weather-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: -2;
+  transition: background 2s ease;
+}
+
+.weather-bg .gradient-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 2s ease-in-out;
+  opacity: 0;
+}
+.weather-bg .gradient-overlay.active {
+  opacity: 1;
+}
+
+.weather-bg .blur-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  backdrop-filter: blur(80px);
+  -webkit-backdrop-filter: blur(80px);
+  background: var(--surface-overlay, rgba(0, 0, 0, 0.55));
+  z-index: -1;
+}
+
+.weather-bg .sprites-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.gradient-day { background: linear-gradient(to bottom, #7dd3fc, #e0f2fe); } /* Vibrant blue sky */
+.gradient-night { background: linear-gradient(to bottom, #020617, #0f172a); } /* Deep space black/blue */
+.gradient-sunset { background: linear-gradient(to bottom, #2e1065, #7e22ce, #db2777); } /* Deep purple to pink */
+.gradient-sunrise { background: linear-gradient(to bottom, #4c1d95, #c084fc, #f472b6); } /* Purple morning pastels */
+.gradient-afternoon { background: linear-gradient(to bottom, #bae6fd, #e0f2fe); } /* Brighter blue */
+
+
+/* Sprites */
+.sun {
+  position: absolute;
+  top: 10%;
+  left: calc(var(--sidebar-offset, 0px) + 60px);
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  animation: pulse 4s infinite ease-in-out;
+  pointer-events: none;
+}
+.sun-day { background-color: #FFD700; box-shadow: 0 0 20px #FFD700; }
+.sun-afternoon { background-color: #FFD700; box-shadow: 0 0 30px #fefcbf; }
+.sun-sunset { background-color: #ff4500; box-shadow: 0 0 30px #ff4500; }
+.sun-sunrise { background-color: #ffdAB5; box-shadow: 0 0 30px #ffdAB5; }
+
+.sun-halo,
+.sun-beams {
+  position: absolute;
+  top: calc(10% - 70px);
+  left: calc(var(--sidebar-offset, 0px) - 10px);
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.sun-halo {
+  background: radial-gradient(circle, rgba(255, 238, 148, 0.52) 0%, rgba(255, 238, 148, 0.2) 38%, transparent 72%);
+  filter: blur(6px);
+  animation: pulse 6s infinite ease-in-out;
+}
+
+.sun-beams {
+  background: conic-gradient(from 20deg, rgba(255, 244, 191, 0.32), transparent 13%, rgba(255, 244, 191, 0.24) 24%, transparent 39%, rgba(255, 244, 191, 0.28) 53%, transparent 68%, rgba(255, 244, 191, 0.22) 82%, transparent 100%);
+  opacity: 0.45;
+  filter: blur(12px);
+  animation: spin 90s linear infinite;
+}
+
+.sun-halo-sunset,
+.sun-halo-sunrise {
+  background: radial-gradient(circle, rgba(255, 174, 118, 0.46) 0%, rgba(244, 114, 182, 0.22) 44%, transparent 75%);
+}
+
+.sun-beams-sunset,
+.sun-beams-sunrise {
+  background: conic-gradient(from 20deg, rgba(255, 214, 165, 0.28), transparent 15%, rgba(244, 114, 182, 0.22) 34%, transparent 54%, rgba(251, 146, 60, 0.24) 74%, transparent 100%);
+}
+
+.sky-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 0%, rgba(255, 255, 255, 0.16) 34%, transparent 58%);
+  opacity: 0.36;
+  animation: shimmer-drift 18s infinite linear;
+  pointer-events: none;
+}
+
+.day-sparkle {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.75);
+  animation: sun-glint 7s infinite ease-in-out;
+  pointer-events: none;
+}
+
+
+.moon {
+  position: absolute;
+  top: 10%;
+  left: calc(var(--sidebar-offset, 0px) + 60px);
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  transition: background-color 0.5s ease, box-shadow 0.5s ease;
+  pointer-events: none;
+}
+
+.cloud {
+  position: absolute;
+  width: 140px;
+  height: 50px;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 40px;
+  animation: drift 45s infinite linear;
+  opacity: 0.6;
+}
+.cloud::before, .cloud::after {
+  content: '';
+  position: absolute;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+}
+.cloud::before {
+  width: 70px;
+  height: 70px;
+  top: -30px;
+  left: 20px;
+}
+.cloud::after {
+  width: 90px;
+  height: 90px;
+  top: -40px;
+  right: 10px;
+}
+
+.rain-drop {
+  position: absolute;
+  width: 2px;
+  height: 10px;
+  background-color: #cbe1f2;
+  animation: fall linear infinite;
+}
+
+.snow-flake {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background-color: white;
+    border-radius: 50%;
+    opacity: 0.8;
+    animation: fall linear infinite;
+}
+
+.star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background-color: white;
+    border-radius: 50%;
+    box-shadow: 0 0 5px white;
+  animation: twinkle 2s infinite ease-in-out;
+}
+
+.content-shell {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  background: var(--content-surface, rgba(255, 255, 255, 0.92));
+  color: hsl(var(--foreground));
+  border-radius: var(--radius);
+  box-shadow: var(--elevation-3);
+  padding: clamp(1rem, 3vw, 2.5rem);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid hsl(var(--border) / 0.4);
+  transition: box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.content-shell:hover {
+  box-shadow: var(--elevation-3);
+}
+
+@media (max-width: 640px) {
+  .content-shell {
+    width: 100%;
+    padding: 0.75rem 0.5rem;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    box-shadow: none;
+  }
+}
+
+/* Shared rounded-convention for common interactive surfaces */
+@layer components {
+  .card,
+  [class*="Card"],
+  button,
+  [role="button"],
+  .dropdown-menu-content,
+  .sheet-content,
+  .dialog-content,
+  .alert,
+  .badge {
+    border-radius: var(--radius);
+  }
+}
+
+
+/* Keyframe Animations */
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-500px);
+  }
+  to {
+    transform: translateX(calc(100vw + 500px));
+  }
+}
+
+@keyframes fall {
+  from {
+    transform: translateY(-10vh);
+  }
+  to {
+    transform: translateY(110vh);
+  }
+}
+
+@keyframes shimmer-drift {
+  from {
+    transform: translateX(-35%) skewX(-8deg);
+  }
+  to {
+    transform: translateX(35%) skewX(-8deg);
+  }
+}
+
+@keyframes sun-glint {
+  0%, 100% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.7);
+  }
+  45%, 60% {
+    opacity: 0.85;
+    transform: translateY(0) scale(1.25);
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes skeleton-glow {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes twinkle {
+  0%, 100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-15px); }
+}
+
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in-down {
+  from { opacity: 0; transform: translateY(-30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-float { animation: float 8s infinite ease-in-out; }
+.animate-fade-in-up { animation: fade-in-up 0.8s ease-out forwards; }
+.animate-fade-in-down { animation: fade-in-down 0.8s ease-out forwards; }
+
+/* ── Sleek Global Scrollbar ── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: hsl(var(--muted-foreground) / 0.3);
+  border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: hsl(var(--muted-foreground) / 0.5);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
+}
+
+@layer components {
+  .bird-flight {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    left: -50px;
+    animation: birdFly linear infinite;
+    z-index: 2;
+  }
+
+  @keyframes birdFly {
+    0% {
+      transform: translate3d(-50px, 0, 0) scale(0.5);
+      opacity: 0;
+    }
+    10% { opacity: 0.6; }
+    50% { transform: translate3d(50vw, -20px, 0) scale(0.6); }
+    90% { opacity: 0.6; }
+    100% {
+      transform: translate3d(100vw, -50px, 0) scale(0.5);
+      opacity: 0;
+    }
+  }
+
+  .bat-flight {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    left: -50px;
+    animation: batFly linear infinite;
+    z-index: 2;
+  }
+
+  @keyframes batFly {
+    0% {
+      transform: translate3d(-50px, 0, 0) scale(0.6);
+      opacity: 0;
+    }
+    10% { opacity: 0.5; }
+    25% { transform: translate3d(25vw, -30px, 0) scale(0.7); }
+    50% { transform: translate3d(50vw, 20px, 0) scale(0.6); }
+    75% { transform: translate3d(75vw, -40px, 0) scale(0.8); }
+    90% { opacity: 0.5; }
+    100% {
+      transform: translate3d(100vw, 10px, 0) scale(0.6);
+      opacity: 0;
+    }
+  }
+
+  .holiday-sprite {
+    position: absolute;
+    animation: holidayDrift linear infinite;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  @keyframes holidayDrift {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 0;
+    }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% {
+      transform: translate3d(20px, 100vh, 0) scale(1.2);
+      opacity: 0;
+    }
+  }
+}
+

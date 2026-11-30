@@ -1,0 +1,64 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Helpers --------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    // Reasonable upload guardrails for any authenticated upload path.
+    // 25 MB hard cap aligns with the client-side validation used in
+    // chat.tsx and create-post.tsx. Any image/video/audio/pdf MIME is
+    // accepted — additional client-side validation rejects unknown types.
+    function validUpload() {
+      return request.resource.size < 25 * 1024 * 1024
+        && request.resource.contentType.matches('(image|video|audio|application)/.*');
+    }
+
+    // Disallow public read for everything by default, then selectively allow.
+    match /{allPaths=**} {
+      allow read: if false;
+    }
+
+    // Chat media: any signed-in user may upload (thread membership is
+    // enforced by the server action that records the message).
+    match /chat-media/{threadId}/{fileName} {
+      allow write: if isSignedIn() && validUpload();
+      allow read: if isSignedIn();
+    }
+
+    // Post images and media: restricted to the owner's folder.
+    match /post_images/{userId}/{fileName} {
+      allow write: if isOwner(userId) && validUpload();
+      allow read: if true;
+    }
+
+    // User profile uploads — owner only.
+    match /users/{userId}/{allPaths=**} {
+      allow write: if isOwner(userId) && validUpload();
+      allow read: if true;
+    }
+
+    // Stories: 24-hour ephemeral media. Owner-only writes, public reads
+    // so feed viewers can see them. Server-side TTL enforced via expiresAt.
+    match /stories/{userId}/{fileName} {
+      allow write: if isOwner(userId) && validUpload();
+      allow read: if true;
+    }
+
+    // Business profile uploads — any signed-in user (server-side checks
+    // ownership on associated business document).
+    match /businesses/{businessId}/{allPaths=**} {
+      allow write: if isSignedIn() && validUpload();
+      allow read: if true;
+    }
+
+    // Generic authenticated uploads (community media, plan attachments, etc.)
+    match /{allPaths=**} {
+      allow write: if isSignedIn() && validUpload();
+    }
+  }
+}

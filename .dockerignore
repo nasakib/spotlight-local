@@ -1,0 +1,13 @@
+.git
+.github
+.next
+node_modules
+coverage
+firebase-debug.log
+service-account-file.json
+service-account-file-base64.b64
+*.log
+
+# env files
+.env*
+*.env

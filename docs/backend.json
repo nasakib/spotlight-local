@@ -1,0 +1,271 @@
+{
+  "entities": {
+    "LocationSearch": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "LocationSearch",
+      "type": "object",
+      "description": "Represents a location search performed by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the location search."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who performed the search. (Relationship: User 1:N LocationSearch)"
+        },
+        "searchTerm": {
+          "type": "string",
+          "description": "The search term entered by the user (e.g., 'coffee', 'museum')."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "The latitude of the user's location at the time of the search."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "The longitude of the user's location at the time of the search."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The date and time when the search was performed.",
+          "format": "date-time"
+        },
+        "resultLocationId": {
+          "type": "string",
+          "description": "Reference to the Location that was identified as the best result for this search. (Relationship: Location 1:N LocationSearch)"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "searchTerm",
+        "latitude",
+        "longitude",
+        "timestamp",
+        "resultLocationId"
+      ]
+    },
+    "Location": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Location",
+      "type": "object",
+      "description": "Represents a physical location (e.g., a coffee shop, museum).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the location."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the location (e.g., 'Starbucks', 'The Met')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the location."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "The latitude of the location."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "The longitude of the location."
+        },
+        "address": {
+          "type": "string",
+          "description": "The full address of the location."
+        },
+        "rating": {
+          "type": "number",
+          "description": "The average rating of the location (e.g., 4.5 stars)."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category of the location (e.g., 'coffee', 'museum')."
+        },
+        "reviewIds": {
+          "type": "array",
+          "description": "References to the reviews for this location. (Relationship: Location 1:N Review)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "latitude",
+        "longitude",
+        "address",
+        "rating",
+        "category"
+      ]
+    },
+    "Review": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Review",
+      "type": "object",
+      "description": "Represents a review of a location.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the review."
+        },
+        "locationId": {
+          "type": "string",
+          "description": "Reference to the Location being reviewed. (Relationship: Location 1:N Review)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who wrote the review. (Relationship: User 1:N Review)"
+        },
+        "rating": {
+          "type": "number",
+          "description": "The rating given by the user (e.g., 1-5 stars)."
+        },
+        "comment": {
+          "type": "string",
+          "description": "The text of the review."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The date and time when the review was written.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "locationId",
+        "userId",
+        "rating",
+        "comment",
+        "timestamp"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "username": {
+          "type": "string",
+          "description": "The user's username."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "searchIds": {
+          "type": "array",
+          "description": "References to location searches performed by the user. (Relationship: User 1:N LocationSearch)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reviewIds": {
+          "type": "array",
+          "description": "References to reviews written by the user. (Relationship: User 1:N Review)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Enables path-based ownership for user-specific data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/locationSearches/{locationSearchId}",
+        "definition": {
+          "entityName": "LocationSearch",
+          "schema": {
+            "$ref": "#/backend/entities/LocationSearch"
+          },
+          "description": "Stores location searches performed by a user.  Enables simple, owner-based security rules.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "locationSearchId",
+              "description": "The unique identifier of the location search."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/locations/{locationId}",
+        "definition": {
+          "entityName": "Location",
+          "schema": {
+            "$ref": "#/backend/entities/Location"
+          },
+          "description": "Stores location data. Publicly readable, but write access is restricted.",
+          "params": [
+            {
+              "name": "locationId",
+              "description": "The unique identifier of the location."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/locations/{locationId}/reviews/{reviewId}",
+        "definition": {
+          "entityName": "Review",
+          "schema": {
+            "$ref": "#/backend/entities/Review"
+          },
+          "description": "Stores reviews for each location. Includes denormalized 'userId' field for authorization independence.",
+          "params": [
+            {
+              "name": "locationId",
+              "description": "The unique identifier of the location."
+            },
+            {
+              "name": "reviewId",
+              "description": "The unique identifier of the review."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to optimize for the 'Spotlight Local' app's core features: location-based searches and displaying the best-reviewed establishment. It prioritizes authorization independence and enables secure list operations. I am using a firebase dev environment.\n\n*   **/users/{userId}**: Stores user profiles.  This collection utilizes path-based ownership, enabling simple security rules based on `request.auth.uid == userId`.\n*   **/users/{userId}/locationSearches/{locationSearchId}**: Stores location searches performed by a user. This is a subcollection under the `users` collection, enforcing ownership and enabling efficient querying of searches by user. This path-based structure allows security rules to easily verify that the requesting user is the owner of the search.\n*   **/locations/{locationId}**: Stores location data.  This collection is globally readable, but write access is restricted. No user-specific data is stored here.\n*   **/locations/{locationId}/reviews/{reviewId}**: Stores reviews for each location. Reviews are nested under the location, allowing easy retrieval of reviews for a specific location.  Because data in this subcollection is collaborative, the userId of the author must be denormalized into each review document to ensure authorization independence. Security rules will rely on the denormalized `userId` field."
+  }
+}
