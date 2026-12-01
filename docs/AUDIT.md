@@ -268,6 +268,22 @@ The remaining highs are transitive and only resolvable with breaking major upgra
 CI gates on **critical** advisories only. Plan a deliberate Next 16 + zod 4 + genkit upgrade rather than an
 `npm audit fix --force`.
 
+## Post-audit actions (2026-12-01)
+
+All three sprints were executed on the way to the public repository:
+
+- History rewritten to purge secrets and private docs; the project id was replaced with placeholders; the
+  secret-bearing script is now env-driven; `.firebaserc` and `.env.deploy` are gitignored.
+- Every public API route now verifies a Firebase ID token and enforces a rate limit; the `requireUser` stub
+  was removed and the gigs/web3 actions verify tokens and ownership.
+- CI is green: Node 22, typecheck, lint, 197 tests, critical-only audit gate and gitleaks.
+- Docs consolidated (README, ARCHITECTURE, DEPLOY, SECURITY, CONTRIBUTING, CoC, AI_CONTEXT); stale studio
+  docs deleted, migration notes archived and scrubbed.
+- AGPL-3.0 licence, issue/PR templates, dependabot config.
+- Dead code removed (wearables shoutout map, ephemeral actions, thirdweb/viem/solana/web3 microtransaction
+  stack, unused deps); content previews and photos unchanged.
+- Next.js upgraded 15.5.15 → 15.5.29; production advisories 194 → 79 with **zero critical**.
+
 ## 11. Method appendix
 
 ```text

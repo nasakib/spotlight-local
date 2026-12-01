@@ -14,7 +14,7 @@ const PACKS: Record<number, number> = { 50: 499, 250: 1999, 800: 4999 };
 const MIN_CREDITS = 5;
 const MAX_CREDITS = 5000;
 
-export function priceInCents(credits: number): number {
+function priceInCents(credits: number): number {
   return PACKS[credits] ?? credits * 10;
 }
 
