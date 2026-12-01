@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { getAuth } from 'firebase/auth';
 import { claimGigAction, completeGigAction } from './actions';
 import { Gig } from './GigListings';
 
@@ -17,11 +18,20 @@ export function GigDetails({ gig, currentUserId, onClose }: GigDetailsProps) {
   const isCreator = gig.creatorId === currentUserId;
   const isClaimedByMe = gig.claimedById === currentUserId;
 
+  const getIdToken = async () => {
+    const user = getAuth().currentUser;
+    if (!user) throw new Error('Sign in to manage gigs.');
+    return user.getIdToken();
+  };
+
   const handleClaim = async () => {
     setLoading(true);
     setError(null);
     try {
-      await claimGigAction(gig.id);
+      const result = await claimGigAction(await getIdToken(), gig.id);
+      if (result && typeof result === 'object' && 'error' in result) {
+        throw new Error(String(result.error));
+      }
       // Let snapshot update the state
       onClose();
     } catch (err: unknown) {
@@ -35,7 +45,10 @@ export function GigDetails({ gig, currentUserId, onClose }: GigDetailsProps) {
     setLoading(true);
     setError(null);
     try {
-      await completeGigAction(gig.id);
+      const result = await completeGigAction(await getIdToken(), gig.id);
+      if (result && typeof result === 'object' && 'error' in result) {
+        throw new Error(String(result.error));
+      }
       onClose();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to complete gig');

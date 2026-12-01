@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { apiErrorResponse, enforceRateLimit } from '@/lib/http/api-guard';
 
 type ProviderResult = {
   lat?: number;
@@ -171,6 +172,13 @@ const getProviderUrl = (url: string, ip: string): string => {
 };
 
 export async function GET(request: NextRequest) {
+  const forwarded = request.headers.get('x-forwarded-for');
+  const key = forwarded ? forwarded.split(',')[0].trim() : request.headers.get('x-real-ip') || 'unknown';
+  try {
+    enforceRateLimit(`ip-location:${key}`, 120, 60_000);
+  } catch (error: unknown) {
+    return apiErrorResponse(error);
+  }
   const fromHeaders = headerLocation(request);
   if (fromHeaders) {
     const formatted = formatLocation(fromHeaders);

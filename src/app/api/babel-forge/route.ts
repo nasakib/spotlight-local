@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminFirestore } from '@/lib/firebase-server';
+import { clientIp, enforceRateLimit } from '@/lib/http/api-guard';
 
 const BABEL_FORGE_API_KEY = process.env.BABEL_FORGE_API_KEY;
 
@@ -15,6 +16,11 @@ const BABEL_FORGE_API_KEY = process.env.BABEL_FORGE_API_KEY;
  * - geohash: optional geohash prefix filter
  */
 export async function GET(request: NextRequest) {
+  try {
+    enforceRateLimit(`babel-forge:${clientIp(request)}`, 60, 60_000);
+  } catch {
+    return NextResponse.json({ error: 'Too many requests. Try again shortly.' }, { status: 429 });
+  }
   // 1. API Key authentication
   const authHeader = request.headers.get('Authorization');
   const providedKey = authHeader?.replace('Bearer ', '');

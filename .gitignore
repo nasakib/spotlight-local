@@ -81,3 +81,5 @@ cosmos-export/
 aad.log
 deploy*.log
 import*.log
+# Environment-specific Firebase CLI config
+.firebaserc

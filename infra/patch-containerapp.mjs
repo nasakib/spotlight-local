@@ -2,7 +2,25 @@
 // Build the Container App template patch (JSON) for Spotlight Local.
 // Usage: node infra/patch-containerapp.mjs <exported.yaml> <out.json> [--image ref] [--ollama-image ref]
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
+
+// Deploy-time configuration lives in .env.deploy (gitignored) or the shell.
+// The tracked defaults are placeholders so the repo can be public.
+const here = path.dirname(fileURLToPath(import.meta.url));
+try {
+  const raw = fs.readFileSync(path.join(here, '..', '.env.deploy'), 'utf8');
+  for (const line of raw.split(/\r?\n/)) {
+    const match = line.match(/^([A-Z0-9_]+)=(.*)$/);
+    if (match && !process.env[match[1]]) {
+      process.env[match[1]] = match[2].trim().replace(/^"|"$/g, '');
+    }
+  }
+} catch {
+  // No .env.deploy: rely on the environment.
+}
+const cfg = (name, fallback = '') => process.env[name] || fallback;
 
 const [inFile, outFile] = process.argv.slice(2);
 const arg = (name) => {
@@ -28,22 +46,23 @@ if (process.argv.includes('--data-volume')) {
   web.volumeMounts = [{ volumeName: 'appdata', mountPath: '/app/data' }];
 }
 
+const projectId = cfg('NEXT_PUBLIC_FIREBASE_PROJECT_ID', 'your-firebase-project-id');
 const env = [
-  ['NEXT_PUBLIC_URL', 'https://www.spotlight-local.xyz'],
-  ['NEXT_PUBLIC_FIREBASE_API_KEY', '***REMOVED***'],
-  ['NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN', 'your-firebase-project-id.firebaseapp.com'],
-  ['NEXT_PUBLIC_FIREBASE_PROJECT_ID', 'your-firebase-project-id'],
-  ['NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET', 'your-firebase-project-id.firebasestorage.app'],
-  ['NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID', '373164126157'],
-  ['NEXT_PUBLIC_FIREBASE_APP_ID', '1:373164126157:web:e19e17b74da1611b809e84'],
-  ['NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID', 'G-M3DNGYD9S4'],
-  ['AI_PROVIDER', 'azure'],
-  ['AZURE_OPENAI_ENDPOINT', 'https://sl-ai-spotlight.cognitiveservices.azure.com/'],
-  ['AZURE_OPENAI_CHAT_DEPLOYMENT', 'gpt-4.1-mini'],
-  ['AZURE_OPENAI_EMBED_DEPLOYMENT', 'text-embedding-3-small'],
-  ['AZURE_OPENAI_API_VERSION', '2024-10-21'],
-  ['EMBEDDINGS_PROVIDER', 'azure'],
-  ['MAPS_PROVIDER', 'azure'],
+  ['NEXT_PUBLIC_URL', cfg('NEXT_PUBLIC_URL', 'https://www.spotlight-local.xyz')],
+  ['NEXT_PUBLIC_FIREBASE_API_KEY', cfg('NEXT_PUBLIC_FIREBASE_API_KEY')],
+  ['NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN', cfg('NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN', projectId + '.firebaseapp.com')],
+  ['NEXT_PUBLIC_FIREBASE_PROJECT_ID', projectId],
+  ['NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET', cfg('NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET', projectId + '.firebasestorage.app')],
+  ['NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID', cfg('NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID')],
+  ['NEXT_PUBLIC_FIREBASE_APP_ID', cfg('NEXT_PUBLIC_FIREBASE_APP_ID')],
+  ['NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID', cfg('NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID')],
+  ['AI_PROVIDER', cfg('AI_PROVIDER', 'azure')],
+  ['AZURE_OPENAI_ENDPOINT', cfg('AZURE_OPENAI_ENDPOINT')],
+  ['AZURE_OPENAI_CHAT_DEPLOYMENT', cfg('AZURE_OPENAI_CHAT_DEPLOYMENT', 'gpt-4.1-mini')],
+  ['AZURE_OPENAI_EMBED_DEPLOYMENT', cfg('AZURE_OPENAI_EMBED_DEPLOYMENT', 'text-embedding-3-small')],
+  ['AZURE_OPENAI_API_VERSION', cfg('AZURE_OPENAI_API_VERSION', '2024-10-21')],
+  ['EMBEDDINGS_PROVIDER', cfg('EMBEDDINGS_PROVIDER', 'azure')],
+  ['MAPS_PROVIDER', cfg('MAPS_PROVIDER', 'azure')],
 ];
 
 web.env = web.env || [];

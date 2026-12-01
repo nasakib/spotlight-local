@@ -26,6 +26,9 @@ export async function POST(req: Request) {
       console.error(`Webhook signature verification failed.`, errorMessage);
       return NextResponse.json({ error: errorMessage }, { status: 400 });
     }
+  } else if (process.env.NODE_ENV === 'production') {
+    // Never accept unsigned webhooks in production: an attacker could mint credits.
+    return NextResponse.json({ error: 'Webhook secret is not configured.' }, { status: 503 });
   } else {
     // For local development without webhook secret configured
     event = JSON.parse(body);

@@ -5,6 +5,7 @@ import { Heart, Zap, ChevronRight, ShieldCheck, CreditCard, Loader2 } from 'luci
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/shared/hooks/use-toast';
 import { useOptionalActor } from '@/shared/providers/actor-context';
+import { useUser } from '@/shared/providers/firebase/provider';
 import { FiatOnramp } from '@/features/web3/FiatOnramp';
 
 /**
@@ -15,6 +16,7 @@ export default function WalletPageContent() {
   const { toast } = useToast();
   const actorContext = useOptionalActor();
   const activeActor = actorContext?.activeActor;
+  const { user } = useUser();
   const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
@@ -42,12 +44,18 @@ export default function WalletPageContent() {
     });
     
     try {
+      if (!user) {
+        toast({ title: 'Please sign in to purchase credits', variant: 'destructive' });
+        setIsProcessing(false);
+        return;
+      }
+      const idToken = await user.getIdToken();
       const res = await fetch('/api/checkout/credits', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
         body: JSON.stringify({
           amount: credits,
-          userId: activeActor.id,
+          actorId: activeActor.id,
           userType: activeActor.type,
         }),
       });

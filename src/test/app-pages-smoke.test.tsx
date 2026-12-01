@@ -24,10 +24,16 @@ vi.mock('@/features/pulse', () => ({
   PulsePageContent: () => <span>Pulse</span>,
 }));
 vi.mock('@/features/search/components/search-page', () => ({
-  default: () => <h1>sL</h1>,
+  default: () => <h1>Spotlight Local</h1>,
 }));
 vi.mock('@/features/planner', () => ({
   PlannerPageContent: () => <h1>AI Daily Planner</h1>,
+}));
+vi.mock('@/app/locality/gigs-client', () => ({
+  GigsClient: () => <span>Gigs</span>,
+}));
+vi.mock('@/app/locality/deals-client', () => ({
+  DealsClient: () => <span>Deals</span>,
 }));
 
 describe('App page smoke tests', () => {
@@ -125,7 +131,7 @@ describe('App page smoke tests', () => {
     (useAsyncFlow as Mock).mockReturnValue({ run: vi.fn(), isLoading: true });
     render(<AiConciergePage />);
     expect(
-      await screen.findByRole('heading', { name: /AI Concierge/i })
+      await screen.findByRole('heading', { name: /Spotlight AI/i })
     ).toBeInTheDocument();
   });
 

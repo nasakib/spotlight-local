@@ -1,34 +1,53 @@
 import { NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe';
-import { headers } from 'next/headers';
+import { assertActorOwnership } from '@/lib/actor-auth';
+import { ApiError, apiErrorResponse, enforceRateLimit, requireUid } from '@/lib/http/api-guard';
+import { createLogger } from '@/lib/logger';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const log = createLogger('checkout');
+
+/** Credit packs sold in the wallet. Any other amount is priced at 10¢/credit within bounds. */
+const PACKS: Record<number, number> = { 50: 499, 250: 1999, 800: 4999 };
+const MIN_CREDITS = 5;
+const MAX_CREDITS = 5000;
+
+export function priceInCents(credits: number): number {
+  return PACKS[credits] ?? credits * 10;
+}
+
+function publicOrigin(): string {
+  return (process.env.NEXT_PUBLIC_URL || 'http://localhost:3000').replace(/\/$/, '');
+}
 
 export async function POST(req: Request) {
   try {
-    const { amount, userId, userType } = await req.json();
+    const uid = await requireUid(req);
+    enforceRateLimit(`checkout:${uid}`, 10, 10 * 60_000);
 
-    if (!amount || !userId || !userType) {
-      return NextResponse.json({ error: 'Missing required parameters.' }, { status: 400 });
+    const body = (await req.json().catch(() => null)) as
+      | { amount?: unknown; actorId?: unknown; userId?: unknown; userType?: unknown }
+      | null;
+    const amount = Number(body?.amount);
+    const actorType = body?.userType === 'BUSINESS' ? 'BUSINESS' : 'USER';
+    // The purchasing actor is the signed-in user unless they explicitly buy for a business they own.
+    const requestedActor = String(body?.actorId ?? body?.userId ?? uid);
+    const actorId = actorType === 'BUSINESS' ? requestedActor : uid;
+
+    if (!Number.isInteger(amount) || amount < MIN_CREDITS || amount > MAX_CREDITS) {
+      throw new ApiError(400, `Credits must be a whole number between ${MIN_CREDITS} and ${MAX_CREDITS}.`);
     }
-
-    if (amount < 5) {
-      return NextResponse.json({ error: 'Minimum purchase is 5 credits.' }, { status: 400 });
-    }
-
-    const headersList = await headers();
-    const origin = headersList.get('origin') || 'https://spotlightlocal.com';
-
-    const getPriceInCents = (credits: number) => {
-      switch (credits) {
-        case 50: return 499; // $4.99
-        case 250: return 1999; // $19.99
-        case 800: return 4999; // $49.99
-        default: return credits * 10; // Fallback: ~10 cents per credit
+    if (actorType === 'BUSINESS') {
+      try {
+        await assertActorOwnership(uid, actorId, 'BUSINESS');
+      } catch {
+        throw new ApiError(403, 'You do not manage this business.');
       }
-    };
+    }
 
-    const unitAmountCents = getPriceInCents(amount);
-
-    // Create a Checkout Session
+    const origin = publicOrigin();
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       line_items: [
@@ -39,28 +58,28 @@ export async function POST(req: Request) {
               name: `${amount} Spotlight Local Credits`,
               description: 'Digital credits for advertising and connections.',
             },
-            unit_amount: unitAmountCents,
+            unit_amount: priceInCents(amount),
           },
           quantity: 1,
         },
       ],
       mode: 'payment',
       invoice_creation: { enabled: true },
+      client_reference_id: uid,
       success_url: `${origin}/wallet?success=true`,
       cancel_url: `${origin}/wallet?canceled=true`,
       metadata: {
-        userId, // The actor ID initiating the purchase
-        businessId: userType === 'BUSINESS' ? userId : '', // Pass businessId for the webhook
-        credits: amount.toString(), // Webhook expects 'credits' not 'creditAmount'
-        userType, // 'USER' or 'BUSINESS'
+        userId: uid,
+        businessId: actorType === 'BUSINESS' ? actorId : '',
+        credits: String(amount),
+        userType: actorType,
         type: 'credit_purchase',
       },
     });
 
     return NextResponse.json({ url: session.url });
   } catch (error: unknown) {
-    console.error('Stripe Checkout Error:', error);
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Unknown' }, { status: 500 });
+    if (!(error instanceof ApiError)) log.error('checkout session failed', error);
+    return apiErrorResponse(error, 'Checkout is unavailable right now.');
   }
 }
-

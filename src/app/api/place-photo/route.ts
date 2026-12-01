@@ -1,5 +1,6 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { findPlaceImage } from '@/lib/place-images';
+import { ApiError, apiErrorResponse, clientIp, enforceRateLimit } from '@/lib/http/api-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,6 +44,14 @@ async function streamImage(source: string): Promise<Response> {
 }
 
 export async function GET(request: NextRequest) {
+  try {
+    enforceRateLimit(`place-photo:${clientIp(request)}`, 300, 60_000);
+  } catch (error: unknown) {
+    if (error instanceof ApiError) {
+      return NextResponse.json({ error: error.message }, { status: error.status, headers: error.headers });
+    }
+    return apiErrorResponse(error);
+  }
   const photoUrl = request.nextUrl.searchParams.get('url');
   if (photoUrl) {
     if (!isAllowed(photoUrl)) return new Response('Host not allowed', { status: 400 });

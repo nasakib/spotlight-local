@@ -4,19 +4,11 @@ import { DealsClient } from './deals-client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TicketCheck, Percent } from 'lucide-react';
 
-import { requireUser } from '@/lib/server-auth';
 import { GigsClient } from './gigs-client';
 import { Briefcase } from 'lucide-react';
 import { HarmonyIndex } from '@/features/spotlight/HarmonyIndex';
 
-export default async function LocalityPage() {
-  let userId = 'mock-user-id';
-  try {
-    const user = await requireUser();
-    userId = user.uid;
-  } catch {
-    // Ignore if not logged in for UI display
-  }
+export default function LocalityPage() {
   return (
     <div className="w-full max-w-4xl mx-auto px-4 py-8 sm:py-12">
       <header className="text-center mb-8">
@@ -67,7 +59,7 @@ export default async function LocalityPage() {
         <TabsContent value="gigs" className="mt-0 animate-in fade-in-50 duration-500">
           <Suspense fallback={<div className="flex justify-center py-12"><div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" /></div>}>
             <div className="pt-4">
-              <GigsClient currentUserId={userId} />
+              <GigsClient />
             </div>
           </Suspense>
         </TabsContent>

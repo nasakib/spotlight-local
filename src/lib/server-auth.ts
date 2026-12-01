@@ -53,11 +53,5 @@ export async function assertActorAccess(
   return decoded;
 }
 
-/**
- * Returns the currently authenticated user session.
- * Stubbed for compilation.
- */
-export async function requireUser() {
-  return { uid: 'mock-user-id' };
-}
+
 

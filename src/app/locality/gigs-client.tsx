@@ -2,9 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { GigListings } from '@/features/gigs/GigListings';
+import { useUser } from '@/shared/providers/firebase/provider';
 import ngeohash from 'ngeohash';
 
-export function GigsClient({ currentUserId }: { currentUserId: string }) {
+export function GigsClient() {
+  const { user } = useUser();
   const [geohash, setGeohash] = useState<string>('');
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export function GigsClient({ currentUserId }: { currentUserId: string }) {
         <h2 className="text-2xl font-bold text-white mb-2">Micro-Gigs Near You</h2>
         <p className="text-gray-400">Earn money helping your neighbors, or post a gig to get things done.</p>
       </div>
-      <GigListings currentGeohash={geohash} currentUserId={currentUserId} />
+      <GigListings currentGeohash={geohash} currentUserId={user?.uid ?? ''} />
     </div>
   );
 }

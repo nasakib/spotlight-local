@@ -219,6 +219,13 @@ vi.mock('@/shared/providers/firebase/provider', () => ({
 
 vi.mock('@/shared/providers/firebase', () => ({
   FirebaseClientProvider: ({ children }: { children: React.ReactNode }) => children,
+  initializeFirebase: () => ({
+    firebaseApp: mockServices.firebaseApp,
+    auth: null,
+    firestore: mockServices.firestore,
+    storage: null,
+    isConfigured: true,
+  }),
   useUser: () => mockUserState,
   useAuth: () => ({
     currentUser: mockUserState.user,
