@@ -1,6 +1,8 @@
 # NEXT_STEPS - `spotlight-local-azure`
 
 > Running document. **Last updated:** 2026-12-01
+>
+> Full codebase review, security findings, OSS recommendation and the 3-sprint plan: [`docs/AUDIT.md`](docs/AUDIT.md).
 
 ---
 

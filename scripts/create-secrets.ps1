@@ -1,36 +1,46 @@
 #!/usr/bin/env pwsh
-# Create Secret Manager secrets for Firebase App Hosting
-# Run: powershell -ExecutionPolicy Bypass -File scripts/create-secrets.ps1
+# Create Firebase App Hosting secrets from the current environment.
+#
+# SECURITY: this file must never contain literal key values. Export the values
+# in your shell (or load .env.local) before running.
+#
+#   Get-Content .env.local | ForEach-Object {
+#     if ($_ -match '^([A-Z0-9_]+)=(.*)$') { Set-Item "Env:$($matches[1])" $matches[2].Trim('"') }
+#   }
+#   ./scripts/create-secrets.ps1
+#
+# Note: App Hosting is no longer used by the Azure edition; this is kept for the
+# legacy Firebase deployment path.
 
-$PROJECT = "your-firebase-project-id"
+$PROJECT = $env:FIREBASE_PROJECT_ID
+if (-not $PROJECT) { $PROJECT = "your-firebase-project-id" }
 
-# Map of secret names to their values
-$secrets = @{
-    "GEMINI_API_KEY"                              = "***REMOVED***"
-    "STRIPE_SECRET_KEY"                           = "***REMOVED***"
-    "STRIPE_RESTRICTED_KEY"                       = "***REMOVED***"
-    "TICKETMASTER_API_KEY"                        = "***REMOVED***"
-    "TICKETMASTER_SECRET_KEY"                     = "***REMOVED***"
-    "OPENWEATHERMAP_API_KEY"                      = "***REMOVED***"
-    "NEXT_PUBLIC_MESSAGE_CONTENT_ENCRYPTION_KEY"  = "***REMOVED***"
-    "NEXT_PUBLIC_PREVIOUS_MESSAGE_CONTENT_ENCRYPTION_KEYS" = "***REMOVED***"
-}
+$secretNames = @(
+    "GEMINI_API_KEY",
+    "STRIPE_SECRET_KEY",
+    "STRIPE_RESTRICTED_KEY",
+    "TICKETMASTER_API_KEY",
+    "TICKETMASTER_SECRET_KEY",
+    "OPENWEATHERMAP_API_KEY",
+    "NEXT_PUBLIC_MESSAGE_CONTENT_ENCRYPTION_KEY",
+    "NEXT_PUBLIC_PREVIOUS_MESSAGE_CONTENT_ENCRYPTION_KEYS"
+)
 
-foreach ($name in $secrets.Keys) {
-    $value = $secrets[$name]
+foreach ($name in $secretNames) {
+    $value = [Environment]::GetEnvironmentVariable($name)
+    if (-not $value) {
+        Write-Host "SKIP $name (not set in the environment)" -ForegroundColor Yellow
+        continue
+    }
+
     Write-Host "Creating secret: $name ..." -ForegroundColor Cyan
-
-    # Write value to a temp file (avoids stdin issues in PowerShell)
     $tmpFile = [System.IO.Path]::GetTempFileName()
     [System.IO.File]::WriteAllText($tmpFile, $value)
 
     try {
-        # Try to create the secret first
         npx firebase-tools@latest apphosting:secrets:set $name --project $PROJECT --data-file $tmpFile --non-interactive --force 2>&1
         if ($LASTEXITCODE -ne 0) {
-            Write-Host "  Trying gcloud fallback for $name ..." -ForegroundColor Yellow
-            # Fallback: create secret via gcloud if firebase CLI doesn't work
-            Write-Host "  SKIPPED - use Firebase Console to create: $name" -ForegroundColor Yellow
+            Write-Host "  Could not set $name; use the Firebase console." -ForegroundColor Yellow
         } else {
             Write-Host "  OK: $name" -ForegroundColor Green
         }
@@ -38,6 +48,3 @@ foreach ($name in $secrets.Keys) {
         Remove-Item $tmpFile -ErrorAction SilentlyContinue
     }
 }
-
-Write-Host "`nDone! Now grant access to the App Hosting service account:" -ForegroundColor Magenta
-Write-Host "  npx firebase-tools@latest apphosting:secrets:grantaccess --project $PROJECT --backend studio" -ForegroundColor White
