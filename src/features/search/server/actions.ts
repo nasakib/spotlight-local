@@ -10,6 +10,7 @@ import {
 } from '@/lib/types';
 import { z } from 'zod';
 import { getSavedSpotsByUserId, getBusinessProfileById } from '@/services/server/firestore';
+import { getBusinessPhotosForPlace } from '@/features/business/server/db';
 import { searchGoogleMaps } from '@/services/google-maps';
 import { ai, GEMINI_FLASH_MODEL } from '@/ai/genkit';
 
@@ -205,14 +206,20 @@ export async function findPlacesOnlyAction(
 
     const establishments = await searchGoogleMaps(parsedInput.data, true);
     
-    // Attach promotions
+    // Attach promotions and owner-uploaded photos. A business profile photo is
+    // the most accurate image we have, so it wins over the generic place image.
     const withPromos = await Promise.all(
       establishments.map(async (place) => {
         const businessProfile = await getBusinessProfileById(place.placeId);
+        const ownerPhotos = await getBusinessPhotosForPlace(place.placeId, place.name);
+        const enriched = ownerPhotos.length > 0
+          ? { ...place, photoUrls: ownerPhotos.slice(0, 5) }
+          : place;
+
         if (businessProfile && businessProfile.adIsActive) {
-          return { ...place, sponsored: true, adTier: businessProfile.adTier };
+          return { ...enriched, sponsored: true, adTier: businessProfile.adTier };
         }
-        return place;
+        return enriched;
       })
     );
 

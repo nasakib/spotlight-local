@@ -214,6 +214,35 @@ export async function getBusinessProfileById(placeId: string | undefined | null)
 }
 
 /**
+ * Owner-uploaded photos for a place, matched by place id first and name second.
+ * Used by place search so a business profile photo wins over a generic image.
+ */
+export async function getBusinessPhotosForPlace(
+  placeId?: string | null,
+  name?: string | null
+): Promise<string[]> {
+  const db = await getAdminFirestore();
+
+  if (placeId) {
+    const byPlace = await db.collection(COLLECTIONS.BUSINESSES).where('placeId', '==', placeId).limit(1).get();
+    const photos = byPlace.docs[0]?.data()?.photos;
+    if (Array.isArray(photos) && photos.length > 0) {
+      return photos.filter((photo): photo is string => typeof photo === 'string' && photo.length > 0);
+    }
+  }
+
+  if (name) {
+    const byName = await db.collection(COLLECTIONS.BUSINESSES).where('name', '==', name).limit(1).get();
+    const photos = byName.docs[0]?.data()?.photos;
+    if (Array.isArray(photos) && photos.length > 0) {
+      return photos.filter((photo): photo is string => typeof photo === 'string' && photo.length > 0);
+    }
+  }
+
+  return [];
+}
+
+/**
  * Gets all business profiles with promotions.
  */
 export async function getAllBusinessProfilesWithPromotions(): Promise<BusinessProfile[]> {
