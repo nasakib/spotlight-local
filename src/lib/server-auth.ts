@@ -1,5 +1,8 @@
 import { assertActorOwnership } from '@/lib/actor-auth';
 import { getAdminAuth } from '@/lib/firebase-server';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('auth');
 
 /**
  * Verifies a Firebase ID token and returns the decoded token payload.
@@ -15,7 +18,7 @@ export async function verifyIdToken(idToken: string) {
     const decodedToken = await adminAuth.verifyIdToken(idToken);
     return decodedToken;
   } catch (error) {
-    console.error('[Auth] Failed to verify ID token:', error);
+    log.warn('ID token verification failed', { error });
     throw new Error('Unauthorized or expired session.');
   }
 }
@@ -32,7 +35,7 @@ export async function assertUser(idToken: string, expectedUserId: string) {
   const decoded = await verifyIdToken(idToken);
   
   if (decoded.uid !== expectedUserId) {
-    console.warn(`[Auth] User ID mismatch. Expected ${expectedUserId}, got ${decoded.uid}`);
+    log.warn('user id mismatch', { expected: expectedUserId, actual: decoded.uid });
     throw new Error('Unauthorized access attempt.');
   }
   

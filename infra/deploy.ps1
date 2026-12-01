@@ -1,9 +1,9 @@
 # Deploy the Azure edition foundation.
-# Usage: .\infra\deploy.ps1 -ResourceGroup sl-dev -Acr slacrspotlight01
+# Usage: .\infra\deploy.ps1 -ResourceGroup sl-dev -Acr <acr-name>
 param(
   [string]$Subscription = 'sL',
   [string]$ResourceGroup = 'sl-dev',
-  [string]$Acr = 'slacrspotlight01',
+  [string]$Acr = '<acr-name>',
   [string]$PublicUrl = 'https://spotlight-local.info',
   [string]$ImageTag = 'latest'
 )

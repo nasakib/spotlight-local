@@ -1,47 +1,33 @@
-# NEXT_STEPS - `spotlight-local-azure`
+# NEXT_STEPS
 
-> Running document. **Last updated:** 2026-12-01
->
-> Full codebase review, security findings, OSS recommendation and the 3-sprint plan: [`docs/AUDIT.md`](docs/AUDIT.md).
+> Last updated: 2026-12-01. Full review and roadmap: [docs/AUDIT.md](docs/AUDIT.md).
 
----
+## Where it stands
 
-## Status
+- **Live:** https://www.spotlight-local.xyz and https://spotlight-local.xyz (Azure Container Apps, managed TLS).
+- **Data:** Firebase Auth + Firestore unchanged; rules and composite indexes in this repo.
+- **AI / places / media:** Azure OpenAI, Azure Maps, Azure Blob. Vectors in the local JSONL store on Azure Files.
+- **Security:** all public API routes require a Firebase ID token and are rate-limited; the `requireUser`
+  stub is gone; CI runs typecheck, tests, audit and a secret scan.
+- **Tests:** 197 passing (44 files). Typecheck and lint clean (lint has warnings only).
+- **Docs:** README, ARCHITECTURE, DEPLOY, SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, docs/AUDIT.
 
-- **Live:** https://www.spotlight-local.xyz and https://spotlight-local.xyz.
-- **Identity + data:** Firebase `your-firebase-project-id` (Auth + Firestore) unchanged.
-- **AI:** Azure OpenAI `gpt-4.1-mini` + `text-embedding-3-small` (768).
-- **Places:** Azure Maps search; imagery resolved from Wikipedia/Wikimedia Commons with a branded cover fallback.
-- **Media:** Azure Blob uploads.
-- **Vectors:** local JSONL store on Azure Files, backfilled, one writer replica.
-- **Wearables:** hidden. Nav entries and the Connectome card are gone; Pulse shows a short "coming soon" note.
+## Open items
 
-## Working today
+- [ ] **Stripe keys** in the environment are rejected by Stripe (401). Wallet credits, tribe sponsorship and
+      checkout need valid `sk`/`pk` keys plus a `whsec_` webhook secret for `/api/webhooks/stripe`.
+- [ ] Apex DNS is an A record to the environment IP; move to Front Door/CNAME flattening before relying on it.
+- [ ] Vector store is a single-writer file (maxReplicas=1); migrate to Postgres/pgvector or AI Search to scale.
+- [ ] Google Maps surfaces (business pulse-deals, shoutout map) are the only remaining Google dependencies;
+      port them to OSM or accept a Google key.
+- [ ] Dependency pruning (uuid, @notionhq/client, posthog-react-native, @stripe/stripe-js) needs a clean
+      `npm install` to regenerate the lockfile.
+- [ ] Staging environment (second app + Firebase project) before schema/rules changes.
+- [ ] Wearables/Connectome rebuild behind an explicit opt-in.
 
-- [x] Email signup / signin, Google signin (popup + redirect fallback).
-- [x] Pulse feed, post create, comments, votes.
-- [x] Tribe create (join still needs an invite code for anonymous tribes).
-- [x] AI concierge and semantic search (Azure OpenAI + local vectors).
-- [x] Azure Maps place search with real images when Wikimedia has one.
-- [x] Media uploads to Blob.
-- [x] Weather (OpenWeatherMap) and Ticketmaster events keys wired.
-- [x] Push VAPID key wired; permission prompt still user-initiated.
+## Keys still needed
 
-## Blocked / needs keys
-
-- [ ] **Stripe keys** currently return 401. Wallet credits, tribe sponsorship and checkout need valid
-      `sk_live`/`pk_live` (or test) keys plus a webhook signing secret.
-- [ ] **Google Maps key** returns REQUEST_DENIED (referrer-restricted). Only the business pulse-deals
-      map and the unused shoutout map still reference Google; the rest is OSM.
-
-## Next
-
-- [ ] Swap the remaining Google map surfaces for OSM/Azure Maps.
-- [ ] Recover or accept the loss of the original message-encryption key.
-- [ ] Move the vector index off the single-writer file before scaling past one replica.
-
-## Context
-
-- `AZURE.md` - architecture, secrets, deploy commands, limits.
-- `infra/patch-containerapp.mjs` - runtime env, data volume, replica count.
-- `scripts/backfill-vectors.mjs` - re-embed map-eligible posts.
+| Key | Why |
+| :--- | :--- |
+| Stripe secret + publishable + webhook secret | payments and credits |
+| Google Maps key (optional) | only the two remaining Google map surfaces |

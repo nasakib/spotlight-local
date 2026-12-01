@@ -12,11 +12,11 @@ index all live in Azure.
 | Apex URL | https://spotlight-local.xyz |
 | Resource group / region | `sl-dev` / `eastus2` |
 | Container app | `sl-app` (single replica while the vector file is local) |
-| Image | `slacrspotlight01.azurecr.io/spotlight-local:v8` |
+| Image | `<acr-name>.azurecr.io/spotlight-local:v8` |
 | Firebase project | `your-firebase-project-id` (Auth + Firestore, billing disabled / Spark) |
-| Azure OpenAI | `sl-ai-spotlight` - `gpt-4.1-mini` + `text-embedding-3-small` (768 dims) |
-| Azure Maps | `sl-maps-spotlight` (Gen2, eastus) - place search |
-| Blob | `slstore2bev7mjw4kz62`, container `media` (public read, SAS upload) |
+| Azure OpenAI | `<ai-resource>` - `gpt-4.1-mini` + `text-embedding-3-small` (768 dims) |
+| Azure Maps | `<maps-resource>` (Gen2, eastus) - place search |
+| Blob | `<storage-account>`, container `media` (public read, SAS upload) |
 | Vector store | local JSONL on Azure Files share `appdata` mounted at `/app/data` |
 
 Both hostnames are SNI-enabled with managed certificates. `www` is a CNAME to the app FQDN; the apex
@@ -70,7 +70,7 @@ Health reports the loaded index (`/api/health` -> `vector.totalVectors`).
 ## Deploy a new image
 
 ~~~powershell
-python -m azure.cli acr build --no-logs -r slacrspotlight01 -t spotlight-local:v9 -f Dockerfile `
+python -m azure.cli acr build --no-logs -r <acr-name> -t spotlight-local:v9 -f Dockerfile `
   --build-arg NEXT_PUBLIC_FIREBASE_API_KEY=... `
   --build-arg NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your-firebase-project-id.firebaseapp.com `
   --build-arg NEXT_PUBLIC_FIREBASE_PROJECT_ID=your-firebase-project-id `
@@ -83,8 +83,8 @@ python -m azure.cli acr build --no-logs -r slacrspotlight01 -t spotlight-local:v
 
 python -m azure.cli containerapp show -g sl-dev -n sl-app -o yaml > $env:TEMP\sl-app.yaml
 node infra/patch-containerapp.mjs $env:TEMP\sl-app.yaml $env:TEMP\sl-app-patch.json `
-  --image slacrspotlight01.azurecr.io/spotlight-local:v9 --data-volume
-$url = 'https://management.azure.com/subscriptions/9ca59322-442c-435c-a6ab-2e3ce61ff0d7/resourceGroups/sl-dev/providers/Microsoft.App/containerApps/sl-app?api-version=2024-03-01'
+  --image <acr-name>.azurecr.io/spotlight-local:v9 --data-volume
+$url = 'https://management.azure.com/subscriptions/<subscription-id>/resourceGroups/sl-dev/providers/Microsoft.App/containerApps/sl-app?api-version=2024-03-01'
 python -m azure.cli rest --method patch --url $url --body "@$env:TEMP\sl-app-patch.json"
 ~~~
 

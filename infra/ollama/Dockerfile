@@ -1,5 +1,5 @@
 # Ollama with the chat + embedding models baked in, for the Azure sidecar.
-# Built in ACR: az acr build -r slacrspotlight01 -t ollama-models:v1 -f infra/ollama/Dockerfile .
+# Built in ACR: az acr build -r <acr-name> -t ollama-models:v1 -f infra/ollama/Dockerfile .
 FROM ollama/ollama:0.6.2
 
 ENV OLLAMA_HOST=0.0.0.0:11434

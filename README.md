@@ -1,72 +1,95 @@
-# Spotlight Local — Azure edition
+# Spotlight Local
 
-> Azure-deployable build. See [`AZURE.md`](AZURE.md) for status, infrastructure and the remaining
-> data/auth port. The local-first edition lives in `../spotlight-local`.
+Hyper-local discovery: a live pulse of nearby posts, AI-guided place search, tribes, planners and merchant
+tools — built as a Next.js app with **Firebase for identity/data** and **Azure for everything else**.
 
-Hyper-local discovery: a weather-aware map, community shoutouts, an AI local guide, and merchant tools.
+Live: <https://www.spotlight-local.xyz> · <https://spotlight-local.xyz>
 
-This is the **deployable edition**: it runs on a free Firebase project (or entirely local emulators), a local
-LLM, a local vector index, and OpenStreetMap. No Pinecone. No Gemini bill. No App Hosting. No Cloud SQL.
+![Spotlight Local icon](public/icons/icon-192x192.png)
 
----
+## What it is
 
-## Two ways to run it
+- **Pulse** — a local feed of posts, plans, recommendations and events, with comments, votes and media.
+- **Spotlight AI** — a concierge that suggests places and plans (Azure OpenAI, grounded in local data).
+- **Search** — Azure Maps discovery plus an in-app semantic index, with owner/community photos.
+- **Tribes** — public or anonymous groups with invite codes, moderation and governance.
+- **Planners** — daily, group and conditional itineraries; calendar and saved spots.
+- **Merchant tools** — business profiles, offerings, analytics, ads and credits (Stripe-ready).
+- **Wearables / Connectome** — paused. The UI shows a short "coming soon" note while the opt-in
+  telemetry layer is rebuilt.
 
-| Mode | What you need | Cost |
-| :--- | :--- | :--- |
-| **Demo (recommended)** | Node 22, Ollama, a free Firebase Spark project | $0 |
-| **Offline** | the above + Java (Firebase emulators) | $0 |
+## Stack
 
-Full walkthrough: [`DEMO.md`](DEMO.md). Deployment: [`DEPLOY.md`](DEPLOY.md).
-What changed from the original `studio` build and how to roll back: [`MIGRATION.md`](MIGRATION.md).
+| Layer | Choice |
+| :--- | :--- |
+| App | Next.js 15 (App Router), React 19, Tailwind, shadcn/ui |
+| Identity | Firebase Auth (email/password, Google, anonymous guests) |
+| Data | Firestore (rules + composite indexes in this repo) |
+| Compute | Azure Container Apps, image built in ACR |
+| AI | Azure OpenAI `gpt-4.1-mini` + `text-embedding-3-small` (768 dims) |
+| Vectors | local JSONL cosine store (`src/lib/vector`), persisted on Azure Files |
+| Places | Azure Maps fuzzy search; OpenStreetMap embeds in the browser |
+| Media | Azure Blob via `/api/media/upload` |
+| Maps key policy | no Google Maps dependency on the Pulse/search paths |
 
-## Quick start
+## Run it locally
 
-```powershell
-cp .env.demo.example .env.local     # fill NEXT_PUBLIC_FIREBASE_* from your Firebase project
-ollama pull qwen2.5:7b
-ollama pull nomic-embed-text
+```bash
+# Node 22
+cp .env.example .env.local     # fill Firebase web config (or use the emulators)
 npm install
-npm run demo                        # preflight + next dev
+npm run dev                    # http://localhost:3000
 ```
 
-Then open <http://localhost:3000> and check <http://localhost:3000/api/health>.
+Without a Firebase project, use the emulator suite:
 
-## Architecture
-
-```text
-Browser (Next.js 15 / React 19)
-   |-- Firebase Auth / Firestore / Storage   (free Spark tier, or emulators)
-   |-- OpenStreetMap embed                    (free map fallback)
-   |
-Next.js server (self-hosted)
-   |-- Chat ......... Ollama (OpenAI-compatible, :11434)   [AI_PROVIDER]
-   |-- Embeddings ... Ollama nomic-embed-text, 768 dims    [EMBEDDINGS_PROVIDER]
-   |-- Vectors ...... local JSONL store (data/vector)      [VECTOR_BACKEND]
-   |-- Places ....... OpenStreetMap Nominatim + Overpass   [MAPS_PROVIDER]
-   '-- Payments ..... Stripe (test mode)
+```bash
+npm run demo                   # preflight + emulators + dev server
 ```
 
-Every boundary is an environment switch. Set `AI_PROVIDER=vertex`, `VECTOR_BACKEND=pinecone`, or
-`MAPS_PROVIDER=google` and the original managed services come back without code changes.
+Check <http://localhost:3000/api/health> — it reports the resolved AI, embedding, vector and map providers.
+
+## Deploy
+
+The live deployment is documented end to end in [DEPLOY.md](DEPLOY.md): ACR build with `NEXT_PUBLIC_*`
+build args, then `infra/patch-containerapp.mjs` to apply runtime env, secrets and the Azure Files volume.
+Infrastructure lives in `infra/main.bicep`.
 
 ## Scripts
 
 | Command | Purpose |
 | :--- | :--- |
-| `npm run demo` | preflight checks + dev server |
-| `npm run dev` | dev server without preflight |
+| `npm run dev` | Next dev server |
+| `npm run demo` | preflight checks + emulators + dev server |
 | `npm run build` / `npm start` | production build / serve |
+| `npm test` | Vitest (watch); `npx vitest run` for CI |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Vitest suite |
-| `npm run test:vector` | local vector store tests |
+| `npm run lint` | ESLint via Next |
+| `npm run check-weather` | verify the OpenWeatherMap key |
+| `node scripts/backfill-vectors.mjs` | re-embed map-eligible posts |
 
-## Known limitations in this edition
+## Repository layout
 
-- OSM places have **no reviews, star ratings or photos** (the AI writes a short description from OSM tags instead).
-- The OSM map is an embedded iframe: no custom markers or click handlers. Google mode keeps the full map UI.
-- Background Cloud Functions (push notifications, moderation triggers) are **not** deployed. Post vectorisation
-  was moved inline on publish, so local search works without them.
-- `.env.local` in this repo is a build-test placeholder. Replace it before any real deployment.
+```text
+src/app          routes, layouts, API routes, server actions
+src/features     product verticals (pulse, search, tribes, planner, messaging, business, …)
+src/services     server services: maps providers, AI, vectors, Firestore access
+src/lib          cross-cutting: auth wrappers, logger, rate limit, storage, cache
+infra            Bicep, container-app patch script, Ollama fallback image
+docs             AUDIT.md (codebase review), AI_CONTEXT.md (agent guide), archive/
+```
 
-See [`DEMO.md`](DEMO.md#limitations) for the full list and workarounds.
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — runtime topology, auth model, provider switches.
+- [DEPLOY.md](DEPLOY.md) — Azure deployment, secrets, DNS and certificates.
+- [SECURITY.md](SECURITY.md) — reporting, secret handling, threat model.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — setup, checks, conventions.
+- [docs/AUDIT.md](docs/AUDIT.md) — full codebase audit and roadmap.
+- [docs/archive/](docs/archive/) — migration notes from the original `studio` build.
+
+## License
+
+Code is licensed under **AGPL-3.0** (see [LICENSE](LICENSE)). The Spotlight Local name, logo, domain and
+user data are not part of the licence. If you would prefer a permissive licence (Apache-2.0/MIT), change
+`LICENSE` before publishing a fork.

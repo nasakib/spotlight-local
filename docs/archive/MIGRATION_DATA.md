@@ -10,7 +10,7 @@
 | Firebase Auth users | 270 | Entra External ID | not started |
 | Cloud Storage objects | 27 (18.6 MB) | Blob `media` | **blocked** (GCP billing closed) |
 
-Local copies of everything exported live in `C:\Users\natsa\Documents\_BACKUPS\firestore-rest-2026-11-30\`.
+Local copies of everything exported live in `<local-backup>\firestore-rest-2026-11-30\`.
 
 ### Verification (re-import after qualified ids)
 

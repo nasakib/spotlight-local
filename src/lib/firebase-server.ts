@@ -1,6 +1,9 @@
 
 'use server';
 import 'server-only';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('firebase-server');
 
 import * as admin from 'firebase-admin';
 import { initializeApp as initializeAppJS, getApps as getAppsJS } from 'firebase/app';
@@ -50,7 +53,7 @@ function getServiceAccountCredential(): admin.credential.Credential | null {
   // 1. Try local file first (most reliable for local dev)
   const localPath = path.join(/*turbopackIgnore: true*/ process.cwd(), 'service-account-file.json');
   if (existsSync(localPath)) {
-    console.log('🔑 [Firebase Server] Using credentials from local service-account-file.json');
+    log.debug('🔑 [Firebase Server] Using credentials from local service-account-file.json');
     return admin.credential.cert(localPath);
   }
 
@@ -60,11 +63,11 @@ function getServiceAccountCredential(): admin.credential.Credential | null {
     try {
       const parsed = safeJsonParse(inline);
       if (validateServiceAccount(parsed)) {
-        console.log('🔑 [Firebase Server] Using credentials from FIREBASE_SERVICE_ACCOUNT');
+        log.debug('🔑 [Firebase Server] Using credentials from FIREBASE_SERVICE_ACCOUNT');
         return admin.credential.cert(parsed as admin.ServiceAccount);
       }
     } catch {
-      console.error('❌ [Firebase Server] Failed to parse inline Service Account JSON.');
+      log.error('❌ [Firebase Server] Failed to parse inline Service Account JSON.');
     }
   }
 
@@ -75,11 +78,11 @@ function getServiceAccountCredential(): admin.credential.Credential | null {
       const decoded = Buffer.from(base64, 'base64').toString('utf8');
       const parsed = safeJsonParse(decoded);
       if (validateServiceAccount(parsed)) {
-        console.log('🔑 [Firebase Server] Using credentials from FIREBASE_SERVICE_ACCOUNT_BASE64');
+        log.debug('🔑 [Firebase Server] Using credentials from FIREBASE_SERVICE_ACCOUNT_BASE64');
         return admin.credential.cert(parsed as admin.ServiceAccount);
       }
     } catch {
-      console.error('❌ [Firebase Server] Failed to decode Base64 Service Account.');
+      log.error('❌ [Firebase Server] Failed to decode Base64 Service Account.');
     }
   }
 
@@ -90,16 +93,16 @@ function getServiceAccountCredential(): admin.credential.Credential | null {
       try {
         const parsed = safeJsonParse(trimmed);
         if (validateServiceAccount(parsed)) {
-          console.log('🔑 [Firebase Server] Using credentials from GOOGLE_APPLICATION_CREDENTIALS (JSON)');
+          log.debug('🔑 [Firebase Server] Using credentials from GOOGLE_APPLICATION_CREDENTIALS (JSON)');
           return admin.credential.cert(parsed as admin.ServiceAccount);
         }
       } catch {
-        console.error('❌ [Firebase Server] Failed to parse GOOGLE_APPLICATION_CREDENTIALS as JSON.');
+        log.error('❌ [Firebase Server] Failed to parse GOOGLE_APPLICATION_CREDENTIALS as JSON.');
       }
     } else {
       const resolved = path.isAbsolute(adcValue) ? adcValue : path.join(/*turbopackIgnore: true*/ process.cwd(), adcValue);
       if (existsSync(resolved)) {
-        console.log(`🔑 [Firebase Server] Using credentials from file: ${resolved}`);
+        log.debug(`🔑 [Firebase Server] Using credentials from file: ${resolved}`);
         return admin.credential.cert(resolved);
       }
     }
@@ -118,14 +121,14 @@ async function performInitialization() {
     const credential = getServiceAccountCredential();
     
     if (!credential && !USE_EMULATORS) {
-      console.warn('\n⚠️ [Firebase Server] No Service Account found. Falling back to Application Default Credentials.');
+      log.warn('\n⚠️ [Firebase Server] No Service Account found. Falling back to Application Default Credentials.');
     }
 
     admin.initializeApp({
       credential: credential || admin.credential.applicationDefault(),
       projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
     });
-    console.log('✅ [Firebase Server] Admin SDK Initialized for:', process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID);
+    log.debug('✅ [Firebase Server] Admin SDK Initialized for:', process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID);
   }
   adminDb = admin.firestore();
 

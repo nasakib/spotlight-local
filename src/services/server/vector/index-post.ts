@@ -3,6 +3,9 @@ import { getAdminFirestore } from '@/lib/firebase-server';
 import { COLLECTIONS } from '@/lib/collections';
 import { generateEmbedding } from './embeddings';
 import { calculateGeohash } from '@/services/server/geohash';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('vector');
 
 /**
  * Vectorisation for social posts, moved out of the Cloud Function path.
@@ -73,7 +76,7 @@ export async function indexSocialPostForSearch(
     }
     return { status: 'upserted' };
   } catch (error) {
-    console.warn('[vector] failed to index post ' + firestoreId + ':', (error as Error).message);
+    log.warn('[vector] failed to index post ' + firestoreId + ':', (error as Error).message);
     return { status: 'failed' };
   }
 }
@@ -82,6 +85,6 @@ export async function removeSocialPostFromSearch(firestoreId: string): Promise<v
   try {
     await getPostsIndex().deleteOne(firestoreId);
   } catch (error) {
-    console.warn('[vector] failed to remove post ' + firestoreId + ':', (error as Error).message);
+    log.warn('[vector] failed to remove post ' + firestoreId + ':', (error as Error).message);
   }
 }

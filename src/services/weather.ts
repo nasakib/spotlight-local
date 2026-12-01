@@ -2,6 +2,9 @@
 'use server';
 
 import { withCache } from '@/lib/cache';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('weather');
 
 export type WeatherCondition = 'sunny' | 'cloudy' | 'rainy' | 'snowy' | 'foggy' | 'thunderstorm' | 'drizzle' | 'atmosphere';
 
@@ -59,7 +62,7 @@ const mapCondition = (main: string): WeatherCondition => {
 export async function getWeather(locationQuery: string): Promise<WeatherData | null> {
     const apiKey = process.env.OPENWEATHERMAP_API_KEY;
     if (!apiKey) {
-        console.warn("Weather requested but OPENWEATHERMAP_API_KEY is missing. Run `npm run check-weather` after configuring your key to enable this feature.");
+        log.warn("Weather requested but OPENWEATHERMAP_API_KEY is missing. Run `npm run check-weather` after configuring your key to enable this feature.");
         return null;
     }
     
@@ -90,7 +93,7 @@ export async function getWeather(locationQuery: string): Promise<WeatherData | n
                      throw new Error(`The \`OPENWEATHERMAP_API_KEY\` is invalid. Please check your .env file. Original error: ${errorData.message}`);
                 }
                 // Don't throw here for other errors, just return null so the UI can handle it gracefully.
-                console.warn(`OpenWeatherMap request failed (${response.status}): ${errorData.message ?? 'Unknown error'}`);
+                log.warn(`OpenWeatherMap request failed (${response.status}): ${errorData.message ?? 'Unknown error'}`);
                 return null;
             }
             const data = await response.json();
@@ -107,7 +110,7 @@ export async function getWeather(locationQuery: string): Promise<WeatherData | n
             };
 
         } catch (error: unknown) {
-            console.error('Unexpected error while fetching weather data:', error);
+            log.error('Unexpected error while fetching weather data:', error);
             return null;
         }
     });

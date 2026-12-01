@@ -1,4 +1,7 @@
 import { getBusinessProfileByBusinessId } from '@/features/business/server/db';
+import { createLogger } from '@/lib/logger';
+
+const log = createLogger('actor-auth');
 
 export async function assertActorOwnership(
   authUserId: string,
@@ -14,7 +17,7 @@ export async function assertActorOwnership(
   }
 
   if (actorType === 'USER') {
-    console.warn(`[Auth] User ID mismatch. Expected ${actorId}, got ${authUserId}`);
+    log.warn(`[Auth] User ID mismatch. Expected ${actorId}, got ${authUserId}`);
     throw new Error('Unauthorized access attempt.');
   }
 
@@ -23,6 +26,6 @@ export async function assertActorOwnership(
     return;
   }
 
-  console.warn(`[Auth] Actor ownership mismatch. Actor ${actorId} is not owned by ${authUserId}`);
+  log.warn(`[Auth] Actor ownership mismatch. Actor ${actorId} is not owned by ${authUserId}`);
   throw new Error('Unauthorized access attempt.');
 }

@@ -1,38 +1,44 @@
-# Contributing to Spotlight Local
+# Contributing
 
-## Getting Started
+## Setup
 
-1. Clone the repo and install dependencies:
-   ```bash
-   npm ci
-   ```
-2. Copy `.env.example` to `.env.local` and fill in your credentials (see `docs/DEVELOPMENT.md`).
-3. Run `npm run dev` to start the dev server.
+```bash
+# Node 22
+cp .env.example .env.local
+npm install
+npm run dev
+```
 
-## Branch Strategy
+Use the Firebase emulator suite (`npm run demo`) if you do not have a project. Azure OpenAI/Maps are
+optional locally: set `AI_PROVIDER=ollama` / `MAPS_PROVIDER=osm` for a zero-key setup.
 
-- **`production`** — Auto-deploys to Firebase App Hosting via GitHub Actions
-- Feature branches — Create PRs against `production`
+## Before opening a PR
 
-## Before Submitting a PR
+```bash
+npx tsc --noEmit
+npx vitest run
+npm run lint
+npm audit --omit=dev --audit-level=high
+```
 
-1. **Build**: `npm run build` — must pass with no errors
-2. **Lint**: `npm run lint` — fix all lint warnings/errors
-3. **Test**: `npx vitest run` — all tests must pass
-4. **No secrets**: Never commit API keys, service account files, or credentials to source control
+CI runs the same checks plus a secret scan. Keep PRs focused and describe the user-visible change.
 
-## Code Conventions
+## Conventions
 
-- Use TypeScript for all new files
-- Follow the App Router pattern: routes in `src/app/`, features in `src/features/`, shared code in `src/shared/`
-- Server-side code uses `'use server'` directive (only for actual Server Actions)
-- Client components use `'use client'` directive
-- Sanitize user input: `sanitize-html` on server, `dompurify` on client
-- Follow the async flow contract in `docs/expected-flow.md`
+- **Server actions** must use `authedAction` (or verify an ID token explicitly) and treat the verified
+  `uid` as the only trusted identity. Check ownership for anything that acts on behalf of a user/business.
+- **API routes** use `requireUid` + `enforceRateLimit` from `src/lib/http/api-guard.ts`; return
+  `ApiError` through `apiErrorResponse`.
+- **Logging**: import `createLogger(scope)` from `src/lib/logger.ts`; do not log tokens, emails or full user ids.
+- **Providers**: do not hard-code Azure/Google/Pinecone assumptions; add a branch behind the existing env
+  switches instead.
+- **Docs**: update `ARCHITECTURE.md` when a boundary changes; `docs/AUDIT.md` tracks known debt.
 
-## Security
+## Commits
 
-- **`.env.local`** and **`service-account-file.json`** are gitignored — keep it that way
-- Public `NEXT_PUBLIC_*` vars can go in `.env.production`
-- All other secrets must be set via GitHub Secrets or hosting environment variables
-- See `docs/DEPLOYMENT.md` for the full list of required secrets
+Conventional-commit prefixes (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`). One logical
+change per commit.
+
+## License
+
+By contributing you agree that your contribution is licensed under the repository's AGPL-3.0 licence.

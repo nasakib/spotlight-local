@@ -1,94 +1,91 @@
-# Deploying Spotlight Local
+# Deploy
 
-The demo edition is designed to run on hardware you already own, behind a free tunnel, with a free Firebase
-project. Three options, cheapest first.
+Live target: `sl-app` in `sl-dev` (eastus2), image `<acr-name>.azurecr.io/spotlight-local:<tag>`.
 
----
+## 1. Prerequisites
 
-## Option A - this machine + Cloudflare Tunnel (recommended, $0)
+- Azure CLI logged in (`python -m azure.cli` if `az` is not on PATH), access to `sl-dev`.
+- Firebase project with Auth + Firestore (or the emulators for a local run).
+- Values for the runtime config in `.env.deploy` (copy `.env.deploy.example`). It is gitignored; the
+  tracked defaults are placeholders.
+
+```text
+NEXT_PUBLIC_URL, NEXT_PUBLIC_FIREBASE_*   # Firebase web config (public)
+AZURE_OPENAI_ENDPOINT                     # per-resource endpoint
+```
+
+## 2. Build the image
+
+`NEXT_PUBLIC_*` are inlined at build time, so they must be passed as build args:
 
 ```powershell
-# 1. build and run locally
-npm ci
-npm run build
-$env:PORT=3000; npm start
-
-# 2. expose it (new terminal)
-winget install Cloudflare.cloudflared
-cloudflared tunnel --url http://localhost:3000
+python -m azure.cli acr build --no-logs -r <acr-name> -t spotlight-local:v15 -f Dockerfile `
+  --build-arg NEXT_PUBLIC_FIREBASE_API_KEY=$env:NEXT_PUBLIC_FIREBASE_API_KEY `
+  --build-arg NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=$env:NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN `
+  --build-arg NEXT_PUBLIC_FIREBASE_PROJECT_ID=$env:NEXT_PUBLIC_FIREBASE_PROJECT_ID `
+  --build-arg NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=$env:NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET `
+  --build-arg NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=$env:NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID `
+  --build-arg NEXT_PUBLIC_FIREBASE_APP_ID=$env:NEXT_PUBLIC_FIREBASE_APP_ID `
+  --build-arg NEXT_PUBLIC_URL=https://www.spotlight-local.xyz `
+  --build-arg NEXT_PUBLIC_MAP_PROVIDER=osm `
+  --build-arg NEXT_PUBLIC_FIRESTORE_FORCE_LONG_POLLING=true .
 ```
 
-Cloudflare prints a public `https://<random>.trycloudflare.com` URL that works on phones. For a stable
-hostname, create a named tunnel and point a domain at it (free plan is enough).
+## 3. Apply runtime config
 
-**Keep it alive:** run the app as a Windows service (NSSM) or a scheduled task at logon, and the tunnel the
-same way. `DEPLOY.md` intentionally does not ship a service wrapper; use the same Task Scheduler pattern as
-the ClothOS cluster scripts.
+`infra/patch-containerapp.mjs` reads `.env.deploy`, keeps ingress/certs/secrets intact and only patches
+the template:
 
----
+```powershell
+python -m azure.cli containerapp show -g sl-dev -n sl-app -o yaml > $env:TEMP\sl-app.yaml
+node infra/patch-containerapp.mjs $env:TEMP\sl-app.yaml $env:TEMP\sl-app-patch.json `
+  --image <acr-name>.azurecr.io/spotlight-local:v15 --data-volume
 
-## Option B - small VPS (~$5/month)
-
-Any 2 GB Linux VPS. Docker path:
-
-```bash
-git clone <your repo> spotlight-local && cd spotlight-local
-cp .env.demo.example .env.demo      # fill Firebase + secrets
-docker compose -f docker-compose.demo.yml up -d --build
+$sub = (python -m azure.cli account show --query id -o tsv)
+$url = "https://management.azure.com/subscriptions/$sub/resourceGroups/sl-dev/providers/Microsoft.App/containerApps/sl-app?api-version=2024-03-01"
+python -m azure.cli rest --method patch --url $url --body "@$env:TEMP\sl-app-patch.json"
 ```
 
-Put Caddy or nginx in front for TLS, or use Cloudflare Tunnel from the VPS as well.
+`--data-volume` mounts the `appdata` Azure Files share at `/app/data` for the vector store and pins
+`maxReplicas=1`. Omit it only if you have moved vectors elsewhere.
 
----
+## 4. Secrets
 
-## Option C - Vercel
+Set once (values are never committed):
 
-Works, but note two things:
+```powershell
+python -m azure.cli containerapp secret set -g sl-dev -n sl-app --secrets `
+  firebase-sa-b64=<base64 service-account JSON> `
+  azure-openai-key=<key> azure-maps-key=<key> `
+  blob-sas=<container SAS URL> message-key=<base64 32 bytes> `
+  openweather-key=<key> ticketmaster-key=<key> ticketmaster-secret=<key>
+```
 
-1. Vercel's **Hobby plan forbids commercial use**. Spotlight Local is a commercial product; use Pro ($20/mo).
-2. The local vector store writes to disk. On Vercel the filesystem is ephemeral, so `VECTOR_BACKEND=local`
-   will not persist. Either use Pinecone there, or move the store to a database.
+`patch-containerapp.mjs` wires those secrets to `FIREBASE_SERVICE_ACCOUNT_BASE64`,
+`AZURE_OPENAI_KEY`, `AZURE_MAPS_KEY`, `AZURE_BLOB_CONTAINER_SAS_URL`,
+`MESSAGE_CONTENT_ENCRYPTION_KEY`, `OPENWEATHERMAP_API_KEY`, `TICKETMASTER_*`.
 
----
+For Stripe (wallet/credits) also set `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` as a build
+arg, and `STRIPE_WEBHOOK_SECRET` for the endpoint `/api/webhooks/stripe`. Unsigned webhooks are rejected in
+production.
 
-## Environment
+## 5. DNS and certificates
 
-| Variable | Required | Notes |
-| :--- | :--- | :--- |
-| `NEXT_PUBLIC_FIREBASE_*` | yes | inlined at **build** time |
-| `GOOGLE_APPLICATION_CREDENTIALS` or `FIREBASE_SERVICE_ACCOUNT_BASE64` | yes (server) | never commit |
-| `AI_PROVIDER` + `OLLAMA_*` | yes for local AI | `vertex`/`openrouter` also supported |
-| `VECTOR_BACKEND` + `LOCAL_VECTOR_PATH` | yes | mount a persistent volume at `/app/data` |
-| `MAPS_PROVIDER` / `NEXT_PUBLIC_MAP_PROVIDER` | yes | `osm` (free) or `google` |
-| `NEXT_PUBLIC_URL` | yes | public origin, used for absolute links |
-| `NEXT_PUBLIC_MESSAGE_CONTENT_ENCRYPTION_KEY` | yes | generate your own: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
-| Stripe keys | optional | test mode for demos |
-| `OPENWEATHERMAP_API_KEY` | optional | weather-aware UI degrades gracefully |
+- `www` → CNAME to the app FQDN, bound with `az containerapp hostname add/bind` (managed certificate).
+- apex → A record to the environment IP with HTTP validation (see `AZURE.md` for the original run). This
+  is environment-specific; prefer Front Door or CNAME flattening if the environment may be recreated.
 
-`NEXT_PUBLIC_*` values are baked into the client bundle at build time. If you change them, rebuild.
+## 6. Verify
 
----
+```powershell
+python -m azure.cli containerapp revision list -g sl-dev -n sl-app -o table
+curl https://www.spotlight-local.xyz/api/health
+```
 
-## Security checklist before the first public URL
+`/api/health` should report `status: ok`, `chat: azure`, `embeddings: azure`, `maps: azure`,
+`blob: true` and the loaded vector count.
 
-- [ ] Rotate every key that ever lived in `studio` (Stripe live key, Gemini key, Firebase service account).
-- [ ] `sa.json`, `service.json` and `scripts/create-secrets.ps1` are **not** in this repo (they are not).
-- [ ] `.env*` is ignored; only `.env.demo.example` is committed.
-- [ ] Firestore and Storage rules deployed from this repo.
-- [ ] Firebase web API key restricted to your domains and the APIs you use.
-- [ ] Stripe key is a **test** key until you are ready to take money.
-- [ ] `/api/health` does not leak secrets (it reports provider names only).
+## 7. Rollback
 
----
-
-## What was intentionally removed
-
-| Removed | Why |
-| :--- | :--- |
-| Firebase App Hosting | requires Blaze + always-on Cloud Run; `apphosting.yaml` deleted |
-| `functions/` deploy path | moved to `legacy/functions`, no longer referenced by `firebase.json` |
-| Functions/Hosting/Extensions blocks | removed from `firebase.json` so `firebase deploy` cannot create billable backends |
-| Cloud SQL / Data Connect | unused scaffolding; the app never imported the generated client |
-| Cloud Functions from the deploy path | push/moderation triggers are not needed for a demo |
-| Committed secrets in `apphosting.yaml` | replaced with secret references |
-| Pinecone as a hard dependency | local store by default |
+Re-run step 3 with the previous image tag. Revisions are single-mode; the old image remains in ACR and the
+Azure Files share is unaffected.

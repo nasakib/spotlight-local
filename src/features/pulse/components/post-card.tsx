@@ -462,6 +462,7 @@ export function PostCard({ post, onVote, onRepost, onFollow, theme }: PostCardPr
                 <div className="mt-3 flex flex-col gap-2 text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-start sm:gap-6">
                         <button 
+                            aria-label={showComments ? 'Hide comments' : 'Show comments'}
                             onClick={() => setShowComments(!showComments)}
                             className={cn("flex items-center gap-1.5 group transition-colors hover:text-blue-500", showComments && "text-blue-500")}
                         >
@@ -472,6 +473,7 @@ export function PostCard({ post, onVote, onRepost, onFollow, theme }: PostCardPr
                         </button>
                         
                         <button 
+                            aria-label={isReposted ? 'Undo repost' : 'Repost'}
                             onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRepost(); }}
                             className={cn("flex items-center gap-1.5 group transition-colors hover:text-green-500", isReposted && "text-green-500")}
                         >
@@ -485,6 +487,7 @@ export function PostCard({ post, onVote, onRepost, onFollow, theme }: PostCardPr
                     <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start sm:gap-4">
                         <div className="flex items-center gap-1 bg-muted rounded-full px-1">
                             <button 
+                                aria-label="Upvote"
                                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleVote('up'); }}
                                 className={cn("flex items-center group transition-colors hover:text-orange-500 active:scale-90", userVote === 'up' && "text-orange-500", voteAnim === 'up' && "animate-bounce-pop")}
                             >
@@ -496,6 +499,7 @@ export function PostCard({ post, onVote, onRepost, onFollow, theme }: PostCardPr
                                 {(upvoteCount || 0) - (downvoteCount || 0) || '0'}
                             </span>
                             <button 
+                                aria-label="Downvote"
                                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleVote('down'); }}
                                 className={cn("flex items-center group transition-colors hover:text-indigo-500 active:scale-90", userVote === 'down' && "text-indigo-500", voteAnim === 'down' && "animate-bounce-pop")}
                             >
@@ -505,7 +509,7 @@ export function PostCard({ post, onVote, onRepost, onFollow, theme }: PostCardPr
                             </button>
                         </div>
 
-                        <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleShare(); }} className="flex items-center gap-1.5 group hover:text-blue-500 transition-colors">
+                        <button aria-label="Share post" onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleShare(); }} className="flex items-center gap-1.5 group hover:text-blue-500 transition-colors">
                             <div className="p-2 rounded-full group-hover:bg-blue-500/10 transition-colors">
                                 <Share2 className="h-4 w-4" />
                             </div>
