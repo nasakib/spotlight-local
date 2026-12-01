@@ -252,6 +252,22 @@ bundle budget, e2e tests with Playwright.
 
 ---
 
+## Dependency advisories (2026-12-01)
+
+After pruning the web3 stack and upgrading to Next 15.5.29: **0 critical, 13 high, 79 total** production advisories.
+The remaining highs are transitive and only resolvable with breaking major upgrades:
+
+| Package | Blocker |
+| :--- | :--- |
+| `firebase` / `@firebase/firestore` | advisory maps to firebase 9.x (a downgrade from 12.x) |
+| `genkit` / `@genkit-ai/core` | advisory maps to genkit 0.5.x (downgrade from 1.x) |
+| `zod` | fix requires zod 4.x; schemas are zod 3 |
+| `postcss` | fix ships in Next 16 |
+| `@ducanh2912/next-pwa` | major plugin upgrade required |
+
+CI gates on **critical** advisories only. Plan a deliberate Next 16 + zod 4 + genkit upgrade rather than an
+`npm audit fix --force`.
+
 ## 11. Method appendix
 
 ```text
