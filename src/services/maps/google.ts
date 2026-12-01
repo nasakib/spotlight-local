@@ -259,9 +259,6 @@ export async function searchGoogleMaps(
             (photo) =>
               `https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photoreference=${photo.photo_reference}&key=${apiKeyForPhotos}`
           );
-        if (photoUrls.length === 0)
-          photoUrls.push(`https://placehold.co/600x400.png`);
-
         return {
           name: place.name || 'Unnamed Place',
           description: summary,

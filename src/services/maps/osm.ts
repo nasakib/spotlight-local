@@ -14,8 +14,6 @@ const NOMINATIM_URL = process.env.NOMINATIM_URL || 'https://nominatim.openstreet
 const OVERPASS_URL = process.env.OVERPASS_URL || 'https://overpass-api.de/api/interpreter';
 const USER_AGENT = process.env.OSM_USER_AGENT || 'spotlight-local-demo/1.0 (local demo)';
 
-const PLACEHOLDER_PHOTO = 'https://placehold.co/600x400.png';
-
 interface OverpassElement {
   type: 'node' | 'way' | 'relation';
   id: number;
@@ -235,7 +233,7 @@ export async function searchOsmPlaces(
       // Google provider both use the Places {lat,lng} shape at runtime.
       location: { lat: place.lat, lng: place.lon } as unknown as Establishment['location'],
       placeId: 'osm:' + place.element.type + '/' + place.element.id,
-      photoUrls: [PLACEHOLDER_PHOTO],
+      photoUrls: [],
       userRatingsTotal: 0,
       isOpenNow: undefined,
       openingHoursText: tags.opening_hours,

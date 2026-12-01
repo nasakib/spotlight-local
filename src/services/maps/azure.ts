@@ -1,4 +1,5 @@
 import type { Establishment, SearchAndSelectBestEstablishmentInput } from '@/lib/types';
+import { findPlaceImage } from '@/lib/place-images';
 
 // Azure Maps place search.
 //
@@ -15,7 +16,7 @@ const KEY = process.env.AZURE_MAPS_KEY;
 const API_VERSION_FUZZY = process.env.AZURE_MAPS_FUZZY_VERSION || '1.0';
 const API_VERSION_GEOCODE = process.env.AZURE_MAPS_GEOCODE_VERSION || '2023-06-01';
 
-export const AZURE_PLACEHOLDER_PHOTO = 'https://placehold.co/600x400.png';
+// Azure Maps does not return place photos; the UI resolves representative images.
 
 export interface AzurePosition { lat: number; lon: number }
 
@@ -116,7 +117,7 @@ export function mapAzureResults(
       distance,
       location: { lat, lng: lon } as unknown as Establishment['location'],
       placeId: 'azure:' + (result.id || name),
-      photoUrls: [AZURE_PLACEHOLDER_PHOTO],
+      photoUrls: [],
       userRatingsTotal: 0,
       isOpenNow: undefined,
       openingHoursText: undefined,
@@ -170,6 +171,15 @@ export async function searchAzurePlaces(
   const body = await response.json() as { results?: AzureFuzzyResult[] };
 
   const places = mapAzureResults(body.results || [], center, distance, skipSummaries);
+
+  // Azure Maps returns no photos, so resolve representative images for the top
+  // results in parallel (cached, best effort). Failures fall back to the branded cover.
+  await Promise.all(
+    places.slice(0, 8).map(async (place) => {
+      const photo = await findPlaceImage(place.name, place.address);
+      if (photo) place.photoUrls = [photo];
+    })
+  );
 
   // Enrich the first few with a generated description (no reviews exist to summarise).
   if (!skipSummaries) {

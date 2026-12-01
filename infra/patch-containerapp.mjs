@@ -64,8 +64,23 @@ if (messageKey) {
   web.env.push({ name: 'MESSAGE_CONTENT_ENCRYPTION_KEY', secretRef: 'message-key' });
 }
 
-// Remove the Gemini fallback secret ref now that AI runs on Azure OpenAI.
-web.env = web.env.filter((e) => e.name !== 'GEMINI_API_KEY');
+// Drop provider fallbacks that are no longer part of the Azure runtime.
+web.env = web.env.filter((e) => !e.name.startsWith('OLLAMA_') && !e.name.startsWith('GEMINI_'));
+
+// Secret-backed integrations.
+for (const [name, secret] of [
+  ['OPENWEATHERMAP_API_KEY', 'openweather-key'],
+  ['TICKETMASTER_API_KEY', 'ticketmaster-key'],
+  ['TICKETMASTER_SECRET_KEY', 'ticketmaster-secret'],
+]) {
+  const hit = web.env.find((e) => e.name === name);
+  if (hit) {
+    delete hit.value;
+    hit.secretRef = secret;
+  } else {
+    web.env.push({ name, secretRef: secret });
+  }
+}
 
 const sa = web.env.find((e) => e.name === 'FIREBASE_SERVICE_ACCOUNT_BASE64');
 if (sa) {

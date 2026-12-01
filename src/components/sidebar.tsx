@@ -1,8 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
-import Image from 'next/image';
+import { BrandMark } from '@/components/brand-mark';
 import {
   Sidebar,
   SidebarContent,
@@ -20,11 +19,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Search, Flame, MessageCircleMore, BrainCircuit, TicketCheck, Sunrise, UsersRound, CloudLightning, LayoutGrid, TrendingUp, ShoppingBag, UserCircle2, Building, ChevronDown, Bell, Heart, Download, Globe2, Activity, Sparkles } from 'lucide-react';
+import { Search, Flame, MessageCircleMore, TicketCheck, Sunrise, UsersRound, CloudLightning, LayoutGrid, TrendingUp, ShoppingBag, UserCircle2, Building, ChevronDown, Bell, Heart, Download, Globe2, Sparkles } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
 const AccountDropdown = dynamic(() => import('./account-dropdown'), { ssr: false });
-const WearablesModal = dynamic(() => import('./wearables-modal'), { ssr: false });
 import { NotificationBell } from './notification-bell';
 import { useActor } from '@/shared/providers/actor-context';
 
@@ -55,15 +53,10 @@ const businessMenuItems = [
     { href: '/business/offerings', label: 'My Offerings', icon: ShoppingBag },
 ]
 
-const clinicalMenuItems = [
-    { href: '/clinical', label: 'Clinical Lab', icon: BrainCircuit },
-]
-
 export default function AppSidebar() {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const { activeActor, availableActors } = useActor();
-  const [isWearablesOpen, setIsWearablesOpen] = useState(false);
 
     const ownedBusinessActors = availableActors.filter((actor) => actor.type === 'BUSINESS');
     const selectedBusinessId = activeActor?.type === 'BUSINESS'
@@ -85,8 +78,10 @@ export default function AppSidebar() {
     <Sidebar className="border-border/40 shadow-sm">
         <SidebarHeader className="py-4 px-4 bg-background sticky top-0 z-10 border-b border-border/30">
             <Link href="/" className="flex items-center gap-3">
-                <Image src="/icon.svg" alt="sL" width={48} height={48} className="w-9 h-9 text-primary" />
-                <span className="text-xl font-bold tracking-tight group-data-[collapsed=true]:hidden">sL</span>
+                <BrandMark className="h-9 w-9 shrink-0 rounded-xl" />
+                <span className="text-lg font-bold tracking-tight group-data-[collapsed=true]:hidden">
+                    Spotlight <span className="text-primary">Local</span>
+                </span>
             </Link>
         </SidebarHeader>
         <SidebarContent className="overflow-y-auto px-3 py-4 flex flex-col gap-2 sl-scrollbar sl-scrollbar-menu lg:sl-scrollbar-desktop-hidden">
@@ -194,29 +189,6 @@ export default function AppSidebar() {
                 </SidebarMenuItem>
             </SidebarMenu>
             
-            <SidebarMenu className="mt-4 space-y-1 border-t border-border/40 pt-4">
-                <p className="px-3 py-2 text-[11px] font-black uppercase tracking-widest text-muted-foreground/60 group-data-[collapsed=true]:hidden">
-                    Research
-                </p>
-                {clinicalMenuItems.map((item) => (
-                    <SidebarMenuItem key={item.href}>
-                        <SidebarMenuButton
-                            asChild
-                            size="lg"
-                            className="text-base h-12 w-full justify-start rounded-xl transition-all hover:bg-muted hover:scale-[1.02]"
-                            isActive={pathname === item.href}
-                            tooltip={{content: item.label}}
-                            onClick={handleLinkClick}
-                            >
-                            <Link href={item.href} className="flex items-center gap-3 w-full">
-                                <item.icon className={`h-6 w-6 shrink-0 ${pathname === item.href ? 'text-primary' : 'text-muted-foreground'}`} />
-                                <span className="group-data-[collapsed=true]:hidden font-semibold">{item.label}</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                ))}
-            </SidebarMenu>
-
             {(isBusiness || activeActor?.type === 'USER') && (
                 <SidebarMenu className="mt-6 space-y-1 border-t border-border/40 pt-4">
                     <p className="px-3 py-2 text-[11px] font-black uppercase tracking-widest text-muted-foreground/60 group-data-[collapsed=true]:hidden">
@@ -289,13 +261,6 @@ export default function AppSidebar() {
                 </SidebarMenu>
             )}
             <div className="mt-auto pt-6 group-data-[collapsed=true]:hidden pb-4 space-y-3">
-                <div className="bg-gradient-to-br from-green-500/10 to-primary/10 rounded-2xl p-4 border border-green-500/20 text-center">
-                    <Activity className="h-6 w-6 text-green-500 mx-auto mb-2 animate-pulse" />
-                    <p className="text-sm font-bold text-foreground mb-1">Wearables</p>
-                    <p className="text-[11px] text-muted-foreground mb-3 leading-tight">Contribute biometric data.</p>
-                    <Button onClick={() => setIsWearablesOpen(true)} size="sm" variant="outline" className="w-full rounded-xl font-bold shadow-sm shadow-green-500/10 border-green-500/30 text-green-500 hover:bg-green-500/10">Pair Device</Button>
-                </div>
-
                 <div className="bg-gradient-to-br from-accent/10 to-primary/10 rounded-2xl p-4 border border-primary/20 text-center">
                     <Heart className="h-6 w-6 text-primary mx-auto mb-2" />
                     <p className="text-sm font-bold text-foreground mb-1">Wallet</p>
@@ -318,7 +283,6 @@ export default function AppSidebar() {
         <SidebarFooter className="border-t border-border/30 bg-muted p-4">
             <AccountDropdown />
         </SidebarFooter>
-        <WearablesModal isOpen={isWearablesOpen} onClose={() => setIsWearablesOpen(false)} />
     </Sidebar>
   );
 }

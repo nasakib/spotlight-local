@@ -66,6 +66,11 @@ export async function getWeather(locationQuery: string): Promise<WeatherData | n
     if (!locationQuery || typeof locationQuery !== 'string' || locationQuery.trim() === '') {
         return null;
     }
+
+    // Placeholder labels from the UI are not real cities; skip the API call.
+    if (/^(unknown|your location|current location|here)$/i.test(locationQuery.trim())) {
+        return null;
+    }
     
     return withCache(`weather:${locationQuery}`, 15 * 60 * 1000, async () => {
         let url = '';

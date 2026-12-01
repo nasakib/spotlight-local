@@ -14,6 +14,10 @@ const nextConfig = {
   outputFileTracingRoot: path.join(__dirname),
   images: {
     formats: ['image/avif', 'image/webp'],
+    // The favicon is a local, script-free SVG; allow it through the optimizer so
+    // existing <Image src="/icon.svg" /> call sites keep working.
+    dangerouslyAllowSVG: true,
+    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     deviceSizes: [360, 414, 640, 750, 828, 1080, 1200, 1440, 1920],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     remotePatterns: [

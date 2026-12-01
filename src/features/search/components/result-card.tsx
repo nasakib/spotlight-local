@@ -195,12 +195,16 @@ export function ResultCard({ result, isFeatured = false, isSavedView = false, on
     setFailedImageIndices((prev) => new Set([...prev, index]));
   };
 
-  const validPhotoUrls =
-    photoUrls?.filter(
-      (url) => url && (url.startsWith('http://') || url.startsWith('https://'))
-    ).map((url) => `/api/place-photo?url=${encodeURIComponent(url)}`) || [];
+  const realPhotoUrls = (photoUrls || [])
+    .filter((url) => url && (url.startsWith('http://') || url.startsWith('https://')) && !url.includes('placehold.co'))
+    .map((url) => `/api/place-photo?url=${encodeURIComponent(url)}`);
 
-  const displayPhotoUrls = validPhotoUrls
+  // With providers that have no photos (Azure Maps), ask the proxy to resolve a
+  // representative image by name; on 404 the card shows the branded cover.
+  const nameLookupUrl = `/api/place-photo?name=${encodeURIComponent(name)}&address=${encodeURIComponent(address || '')}`;
+  const candidatePhotoUrls = realPhotoUrls.length > 0 ? realPhotoUrls : [nameLookupUrl];
+
+  const displayPhotoUrls = candidatePhotoUrls
     .map((url, originalIndex) => ({ url, originalIndex }))
     .filter(({ originalIndex }) => !failedImageIndices.has(originalIndex));
 
@@ -223,17 +227,17 @@ export function ResultCard({ result, isFeatured = false, isSavedView = false, on
                     <Sparkles className="h-5 w-5 text-primary/40" />
                 </div>
             )}
-            <div className="relative overflow-hidden">
-                {displayPhotoUrls.length > 0 && (
-                    <Carousel className="w-full" opts={{ loop: true }}>
-                        <CarouselContent>
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted/30">
+                {displayPhotoUrls.length > 0 ? (
+                    <Carousel className="h-full w-full" opts={{ loop: displayPhotoUrls.length > 1 }}>
+                        <CarouselContent className="h-full">
                             {displayPhotoUrls.map(({ url, originalIndex }, index) => (
-                                <CarouselItem key={originalIndex}>
-                                    <Link href={placeUrl} target="_blank" rel="noopener noreferrer" className="block cursor-pointer">
-                                        <div className="relative h-48 w-full overflow-hidden">
+                                <CarouselItem key={originalIndex} className="h-full">
+                                    <Link href={placeUrl} target="_blank" rel="noopener noreferrer" className="block h-full w-full cursor-pointer">
+                                        <div className="relative h-full w-full overflow-hidden">
                                             <Image
                                                 src={url}
-                                                alt={`Photo ${index + 1} of ${name}`}
+                                                alt={`Photo of ${name}`}
                                                 fill
                                                 className="object-cover transition-transform duration-700 group-hover:scale-110"
                                                 priority={index === 0}
@@ -253,6 +257,8 @@ export function ResultCard({ result, isFeatured = false, isSavedView = false, on
                             </>
                         )}
                     </Carousel>
+                ) : (
+                    <PlaceCover name={name} />
                 )}
             </div>
 
@@ -405,6 +411,44 @@ export function ResultCard({ result, isFeatured = false, isSavedView = false, on
                  </TooltipProvider>
             </CardFooter>
     </Card>
+  );
+}
+
+/**
+ * Branded cover used when a place has no usable photo. Deterministic per name so
+ * the same spot always gets the same colours, and it fills whatever card width
+ * the grid gives it.
+ */
+function PlaceCover({ name }: { name: string }) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) % 360;
+  const from = `hsl(${hash} 62% 24%)`;
+  const to = `hsl(${(hash + 48) % 360} 68% 34%)`;
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
+
+  return (
+    <div
+      className="relative flex h-full w-full items-center justify-center overflow-hidden"
+      style={{ backgroundImage: `linear-gradient(135deg, ${from}, ${to})` }}
+      aria-hidden
+    >
+      <div
+        className="absolute inset-0 opacity-40"
+        style={{ backgroundImage: 'radial-gradient(circle at 75% 15%, rgba(255,255,255,0.55), transparent 55%)' }}
+      />
+      <div className="relative flex flex-col items-center gap-1.5 text-white/90">
+        <MapPin className="h-6 w-6" />
+        <span className="text-sm font-black tracking-[0.2em]">{initials || 'SL'}</span>
+      </div>
+      <span className="absolute bottom-2 right-3 text-[9px] font-bold uppercase tracking-[0.18em] text-white/60">
+        Local spot
+      </span>
+    </div>
   );
 }
 

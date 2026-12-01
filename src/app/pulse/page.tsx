@@ -4,7 +4,7 @@
 import { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { Icons } from '@/components/icons';
-import LocalBioPulse from '@/components/local-bio-pulse';
+import { ComingSoon } from '@/components/coming-soon';
 
 const PulsePageContent = dynamic(() => import('@/features/pulse').then(mod => mod.PulsePageContent), {
   loading: () => (
@@ -22,7 +22,12 @@ export default function PulsePage() {
       </div>
     }>
       <div className="w-full max-w-7xl mx-auto flex flex-col">
-          <LocalBioPulse />
+          <ComingSoon
+            className="my-2"
+            title="Wearables and the Connectome are coming soon"
+            body="We are rebuilding the wearable layer around opt-in, anonymized signals, so live local vibe maps and device-paired perks are paused for now."
+            bullet="Posts, plans, tribes and the AI concierge are all still here."
+          />
           <PulsePageContent />
       </div>
     </Suspense>

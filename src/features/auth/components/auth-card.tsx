@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Image from 'next/image';
+import { BrandMark } from '@/components/brand-mark';
 import Link from 'next/link';
 import {
   AuthErrorCodes,
@@ -451,7 +451,7 @@ export function AuthCard({ mode }: AuthCardProps) {
       <Card className="w-full max-w-md rounded-3xl border-border/40 bg-background shadow-2xl shadow-black/10 animate-fade-in-up overflow-hidden">
         <CardHeader className="text-center pb-6 pt-8 sm:pt-10">
           <div className="bg-primary/5 mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl border border-primary/15 shadow-inner">
-            <Image src="/icon.svg" alt="sL" width={48} height={48} className="h-10 w-10 text-primary" />
+            <BrandMark className="h-10 w-10" />
           </div>
           <CardTitle className="text-3xl font-black tracking-tight text-foreground sm:text-[2.25rem]">
             {copy.title}

@@ -6,42 +6,40 @@
 
 ## Status
 
-- **Live:** https://www.spotlight-local.xyz and https://spotlight-local.xyz (Azure Container Apps, managed TLS).
-- **Identity + data:** Firebase `your-firebase-project-id` - 270 users, 310 Firestore documents, rules and
-  indexes intact. No identity migration.
-- **AI:** Azure OpenAI `gpt-4.1-mini` + `text-embedding-3-small` (768). Gemini/Ollama remain as fallbacks.
-- **Maps:** Azure Maps for place search; OpenStreetMap embeds in the browser (no Google Maps script).
+- **Live:** https://www.spotlight-local.xyz and https://spotlight-local.xyz.
+- **Identity + data:** Firebase `your-firebase-project-id` (Auth + Firestore) unchanged.
+- **AI:** Azure OpenAI `gpt-4.1-mini` + `text-embedding-3-small` (768).
+- **Places:** Azure Maps search; imagery resolved from Wikipedia/Wikimedia Commons with a branded cover fallback.
 - **Media:** Azure Blob uploads.
-- **Vectors:** local JSONL store persisted on Azure Files, backfilled, one writer replica.
-- **Health:** `/api/health` -> `ok`, `chat=azure`, `embeddings=azure`, `maps=azure`, `blob=true`,
-  `vector.totalVectors=2`.
+- **Vectors:** local JSONL store on Azure Files, backfilled, one writer replica.
+- **Wearables:** hidden. Nav entries and the Connectome card are gone; Pulse shows a short "coming soon" note.
 
-## Done
+## Working today
 
-- [x] Real Firebase web config + Admin SDK credentials in Container Apps secrets (v3).
-- [x] Firestore watch assertion workaround (long polling) + stable pulse listeners (v4).
-- [x] Azure Blob media pipeline + public read + SAS secret (v5).
-- [x] Message key rotation; removed per-message crypto logging (v6).
-- [x] New brand icon (SVG + PNG set + maskable + apple touch icon) (v7).
-- [x] Google sign-in redirect fallback + clearer auth errors (v7).
-- [x] Apex hostname with managed certificate (A record + HTTP validation) (v7).
-- [x] Azure OpenAI chat/embeddings provider in Genkit (v7).
-- [x] Azure Maps account + `MAPS_PROVIDER=azure` (v7).
-- [x] Pulse page and story backdrop use OSM; Google Maps script no longer loads on /pulse (v7).
-- [x] Local vector store: metadata aligned with search, persisted on Azure Files, backfilled, stats load
-      the file (v8).
+- [x] Email signup / signin, Google signin (popup + redirect fallback).
+- [x] Pulse feed, post create, comments, votes.
+- [x] Tribe create (join still needs an invite code for anonymous tribes).
+- [x] AI concierge and semantic search (Azure OpenAI + local vectors).
+- [x] Azure Maps place search with real images when Wikimedia has one.
+- [x] Media uploads to Blob.
+- [x] Weather (OpenWeatherMap) and Ticketmaster events keys wired.
+- [x] Push VAPID key wired; permission prompt still user-initiated.
+
+## Blocked / needs keys
+
+- [ ] **Stripe keys** currently return 401. Wallet credits, tribe sponsorship and checkout need valid
+      `sk_live`/`pk_live` (or test) keys plus a webhook signing secret.
+- [ ] **Google Maps key** returns REQUEST_DENIED (referrer-restricted). Only the business pulse-deals
+      map and the unused shoutout map still reference Google; the rest is OSM.
 
 ## Next
 
-- [ ] Port the business dashboard + shoutout maps from Google Maps JS to OSM/Azure Maps.
+- [ ] Swap the remaining Google map surfaces for OSM/Azure Maps.
 - [ ] Recover or accept the loss of the original message-encryption key.
-- [ ] Configure push (FCM VAPID) or leave registration disabled.
-- [ ] Decide whether apex should 301 to `www`.
 - [ ] Move the vector index off the single-writer file before scaling past one replica.
 
-## Context worth preserving
+## Context
 
 - `AZURE.md` - architecture, secrets, deploy commands, limits.
-- `infra/patch-containerapp.mjs` - authoritative runtime env, data volume, replica count.
+- `infra/patch-containerapp.mjs` - runtime env, data volume, replica count.
 - `scripts/backfill-vectors.mjs` - re-embed map-eligible posts.
-- `infra/ollama/Dockerfile` - optional self-hosted AI sidecar.

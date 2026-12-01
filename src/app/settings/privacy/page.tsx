@@ -141,33 +141,6 @@ export default function LocationPrivacyPage() {
       <Card className="border-border/60 bg-background rounded-3xl overflow-hidden">
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
-            <Activity className="h-5 w-5 text-primary" />
-            BabelForge Wearable Telemetry
-          </CardTitle>
-          <CardDescription>
-            Choose whether to securely and anonymously share your biological telemetry (HRV, GSR) with the Universal Connectome to unlock dynamic local deals.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between p-4 rounded-2xl border border-border/40 hover:border-border/80 transition-all">
-            <div className="flex-1 min-w-0 pr-4">
-              <span className="font-semibold text-[15px]">Connectome Participation</span>
-              <p className="text-sm text-muted-foreground mt-1">
-                If enabled, your local pulse state will anonymously merge with the community to power &quot;Vibe Zones&quot; and unlock exclusive Flash Deals on the Pulse dashboard.
-              </p>
-            </div>
-            <Switch 
-              checked={wearableOptIn} 
-              onCheckedChange={handleWearableToggle}
-              disabled={saving}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="border-border/60 bg-background rounded-3xl overflow-hidden">
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
             <Shield className="h-5 w-5 text-primary" />
             Location Sharing Mode
           </CardTitle>

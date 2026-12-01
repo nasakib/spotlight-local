@@ -3,7 +3,7 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { initializeFirebase } from '@/shared/providers/firebase';
 import { COLLECTIONS, SUBCOLLECTIONS } from './collections';
 
-const VAPID_KEY = process.env.NEXT_PUBLIC_FCM_VAPID_KEY || ''; // Push is disabled until a real key is configured.
+const VAPID_KEY = process.env.NEXT_PUBLIC_FCM_VAPID_KEY || process.env.NEXT_PUBLIC_VAPID_KEY || '';
 
 export async function requestPushPermission(): Promise<string | null> {
   if (typeof window === 'undefined') return null;
