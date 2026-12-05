@@ -11,6 +11,6 @@
     "azureOpenAiEndpoint": { "value": "" },
     "azureOpenAiKey": { "value": "" },
     "blobContainerSasUrl": { "value": "" },
-    "publicUrl": { "value": "https://spotlight-local.info" }
+    "publicUrl": { "value": "https://www.spotlight-local.xyz" }
   }
 }
